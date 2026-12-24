@@ -3,6 +3,7 @@ import { OrbitControls } from '@react-three/drei'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { OrbitControls as Controls } from 'three-stdlib'
+import { useSettings } from '@/stores/settings'
 import { useView } from '@/stores/view'
 import { calm } from '../calm'
 import { shake } from '../shake'
@@ -15,7 +16,7 @@ const ease = (t: number) => (t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2)
 export function CameraRig() {
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera
   const aspect = useThree((s) => s.size.width / s.size.height)
-  const { view, side, asked } = useView()
+  const { view, side, asked } = useView(), theme = useSettings((s) => s.theme)
   const slide = useRef<Pose['slide']>([0, 0]), swayed = useRef(0)      // how far the picture is slid aside, and how far the menu has drifted
   const controls = useRef<Controls>(null), flight = useRef<Flight | null>(null), before = useRef({ side, asked, aspect: 0 })
 
@@ -29,7 +30,7 @@ export function CameraRig() {
     const seated = now.eye.z > 0 === (before.current.side === 'w')
     const keep = turned && !placed && seated && before.current.asked === asked
     const over = (p: THREE.Vector3) => new THREE.Vector3(-p.x, p.y, -p.z)
-    const to = keep ? { eye: over(now.eye), look: over(now.look), fov: now.fov, slide: now.slide } : poseFor(view, side, aspect)
+    const to = keep ? { eye: over(now.eye), look: over(now.look), fov: now.fov, slide: now.slide } : poseFor(view, side, aspect, theme)
     before.current = { side, asked, aspect }
     if (placed) {
       flight.current = null; swayed.current = 0; slide.current = to.slide
@@ -46,7 +47,7 @@ export function CameraRig() {
       eye1: to.eye, look0: c.target.clone(), look1: to.look, fov0: camera.fov, fov1: to.fov, slide0: slide.current, slide1: to.slide,
     }
     swayed.current = 0
-  }, [view, side, asked, aspect, camera])
+  }, [view, side, asked, aspect, camera, theme])
 
   // looking round by hand stops the camera's own movement; a plain click does not
   const dom = useThree((s) => s.gl.domElement)

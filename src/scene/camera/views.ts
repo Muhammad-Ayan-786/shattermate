@@ -1,15 +1,17 @@
 import * as THREE from 'three'
 import type { Side } from '@/core/types'
+import type { ThemeName } from '@/stores/settings'
 import type { ViewName } from '@/stores/view'
+import { THEMES } from '../themes/themes'
 
 export type Pose = { eye: THREE.Vector3; look: THREE.Vector3; fov: number; slide: [number, number] }
-type Spec = { eye: [number, number, number]; look: [number, number, number]; fov: number; fill: number; tall: number; slide?: [number, number]; upright?: Partial<Spec> }
+export type ViewSpec = { eye: [number, number, number]; look: [number, number, number]; fov: number; fill: number; tall: number; slide?: [number, number]; upright?: Partial<ViewSpec> }
 
 /* tall: the same for its height, frame included.
    slide: moves the finished picture right and down, as a share of the screen, to leave room for text
    upright: what changes on a screen taller than it is wide
    fill: how much of the picture's width the board may take (over 1 lets it run off the sides) */
-const VIEWS: Record<ViewName, Spec> = {
+const VIEWS: Record<ViewName, ViewSpec> = {
   seat: { eye: [0, 9.6, 8.8], look: [0, -.55, .42], fov: 38, fill: .90, tall: .84 },   // a player leaning in: high enough that no pawn hides the middle of the square behind it
   low: { eye: [6.6, 3.5, 10.6], look: [.2, .2, 0], fov: 40, fill: .95, tall: .86 },
   close: { eye: [1.75, 1.42, 6.9], look: [.1, .72, 2.6], fov: 34, fill: 9, tall: 9 },
@@ -22,8 +24,8 @@ const VIEWS: Record<ViewName, Spec> = {
 const corner = new THREE.Vector3(), probe = new THREE.PerspectiveCamera()
 
 /* The camera pose for a view, stepped back until the board fits a narrow screen. */
-export function poseFor(name: ViewName, side: Side, aspect: number): Pose {
-  const spec = VIEWS[name], v = aspect < 1.15 ? { ...spec, ...spec.upright } : spec, look = new THREE.Vector3(...v.look), arm = new THREE.Vector3(...v.eye).sub(look)
+export function poseFor(name: ViewName, side: Side, aspect: number, theme: ThemeName): Pose {
+  const own = THEMES[theme].views as Partial<Record<ViewName, Partial<ViewSpec>>> | undefined, spec = { ...VIEWS[name], ...own?.[name] }, v = aspect < 1.15 ? { ...spec, ...spec.upright } : spec, look = new THREE.Vector3(...v.look), arm = new THREE.Vector3(...v.eye).sub(look)
   // a tall screen has height to spare, so look down more and show more of the board
   if (name === 'seat' && aspect < .9) arm.setLength(1).add(new THREE.Vector3(0, (.9 - aspect) * 1.1, 0)).setLength(12.4)
   probe.fov = v.fov; probe.aspect = aspect; probe.updateProjectionMatrix()

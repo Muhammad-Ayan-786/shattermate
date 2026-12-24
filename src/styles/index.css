@@ -26,7 +26,7 @@
 
 /* text laid straight over the scenery */
 @utility lifted { text-shadow: 0 0 3px rgb(11 11 13 / .7), 0 1px 14px rgb(11 11 13 / .9); }
-@utility smoked { background: rgb(11 11 13 / .55); border: 1px solid rgb(198 161 91 / .35); border-radius: 3px; backdrop-filter: blur(14px); }
+@utility smoked { background: rgb(11 11 13 / .55); border: 1px solid rgb(198 161 91 / .35); border-radius: 3px; backdrop-filter: blur(14px); scrollbar-width: thin; scrollbar-color: rgb(198 161 91 / .45) transparent; }
 
 /* a thin gold line with a diamond on it */
 @utility line-slider {

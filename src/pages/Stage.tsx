@@ -10,7 +10,7 @@ const Scene = lazy(() => import('@/scene/Scene'))
 
 /* One 3D scene stays behind every page, so going from page to page is a camera move and not a reload. */
 export function Stage() {
-  const [able] = useState(hasWebGL2), ready = useView((s) => s.ready), playing = useLocation().pathname === '/play/game'
+  const [able] = useState(hasWebGL2), ready = useView((s) => s.ready), veiled = useView((s) => s.veiled), playing = useLocation().pathname === '/play/game'
   useEffect(startSound, [])
   useEffect(startAutosave, [])
   if (!able) return <Curtain open={false} problem="This browser cannot show 3D graphics. Please update it, or turn on hardware acceleration in its settings." />
@@ -25,6 +25,7 @@ export function Stage() {
         </div>
         {/* darker corners, as a lens would give */}
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_52%,rgb(5_8_12/.62)_128%)]" />
+        <div className={`pointer-events-none absolute inset-0 bg-obsidian transition-opacity ${veiled ? 'opacity-100 duration-300' : 'opacity-0 duration-700'}`} />
         <Outlet />
         <Curtain open={ready} />
       </Guard>

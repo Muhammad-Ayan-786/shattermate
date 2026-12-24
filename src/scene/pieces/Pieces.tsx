@@ -13,13 +13,13 @@ import { Taken } from '../effects/Taken'
 import { shapesOf } from '../models'
 import type { Passes } from '../passes'
 import type { Quality } from '../quality'
-import { SUN } from '../sky/sky'
+import type { Theme } from '../themes/themes'
 import { useBoardInput } from './useBoardInput'
 import { glassMaterial, newCrack, obsidianMaterial, type Crack } from './glass'
 import { PieceSet, RADIUS, type Look, type Piece } from './PieceSet'
 
 /* Shows the game. It listens to the game's state and never changes it, except to report where the player tapped. */
-export function Pieces({ passes, quality }: { passes: Passes; quality: Quality }) {
+export function Pieces({ passes, quality, theme }: { passes: Passes; quality: Quality; theme: Theme }) {
   const [model, broken] = useLoader(GLTFLoader, ['pieces', 'shards'].map((name) => `${import.meta.env.BASE_URL}models/${name}.glb`))
   const cracks = useMemo<[Crack, Crack]>(() => [newCrack(), newCrack()], [])
   const glass = useMemo<Look>(() => ({
@@ -84,14 +84,14 @@ export function Pieces({ passes, quality }: { passes: Passes; quality: Quality }
       <primitive object={set.white} />
       <primitive object={set.black} />
       <primitive object={shards.group} />
-      <Grounding place={ground} set={set} />
+      <Grounding place={ground} set={set} theme={theme} />
       <Taken shapes={ghosts} />
     </>
   )
 }
 
 /* Soft shade under every piece, and the light each glass piece gathers and throws across the stone. */
-function Grounding({ place, set }: { place: React.RefObject<((set: PieceSet) => void) | null>; set: PieceSet }) {
+function Grounding({ place, set, theme }: { place: React.RefObject<((set: PieceSet) => void) | null>; set: PieceSet; theme: Theme }) {
   const shade = useRef<THREE.InstancedMesh>(null), light = useRef<THREE.InstancedMesh>(null)
   const parts = useMemo(() => ({
     plane: new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
@@ -99,7 +99,9 @@ function Grounding({ place, set }: { place: React.RefObject<((set: PieceSet) => 
     light: new THREE.MeshBasicMaterial({ map: spot(true), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: .34, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
   }), [])
   useLayoutEffect(() => {
-    const o = new THREE.Object3D(), turn = -Math.atan2(SUN.z, SUN.x)
+    const [sx, , sz] = theme.light.at, flat = Math.hypot(sx, sz), dx = sx / flat, dz = sz / flat, { reach, tint } = theme.patch
+    const o = new THREE.Object3D(), turn = -Math.atan2(dz, dx)
+    parts.light.color.setRGB(...tint)
     place.current = ({ white, black }) => {
       let i = 0, j = 0
       for (const group of [white, black]) for (const mesh of group.children) {
@@ -110,14 +112,14 @@ function Grounding({ place, set }: { place: React.RefObject<((set: PieceSet) => 
         o.position.set(x, .0015, z); o.rotation.y = 0; o.scale.set(size, 1, size); o.updateMatrix()
         shade.current!.setMatrixAt(i++, o.matrix)
         if (!p.white) continue
-        o.position.set(x - SUN.x * (.74 + y), .002, z - SUN.z * (.74 + y)); o.rotation.y = turn; o.scale.set(1.5 * near, 1, near); o.updateMatrix()
+        o.position.set(x - dx * (reach + y), .002, z - dz * (reach + y)); o.rotation.y = turn; o.scale.set(1.5 * near, 1, near); o.updateMatrix()
         light.current!.setMatrixAt(j++, o.matrix)
       }
       shade.current!.count = i; light.current!.count = j
       shade.current!.instanceMatrix.needsUpdate = light.current!.instanceMatrix.needsUpdate = true
     }
     place.current(set)
-  }, [place, set])
+  }, [place, set, theme, parts])
   return (
     <group name="grounding">
       <instancedMesh ref={shade} args={[parts.plane, parts.shade, 40]} frustumCulled={false} renderOrder={2} />

@@ -11,6 +11,7 @@ type View = {
   asked: number
   settled: number        // how many moves of this game the pieces have finished showing
   ready: boolean
+  veiled: boolean        // the scenery is dark for a moment while it changes
   speed: { fps: number; width: number; height: number } | null
   show: (view: ViewName) => void
   face: (side: Side) => void
@@ -29,8 +30,9 @@ export const useView = create<View>((set) => ({
   asked: 0,
   settled: 0,
   ready: false,
+  veiled: false,
   speed: null,
   show: (view) => set((s) => ({ view, asked: s.asked + 1 })),
   face: (side) => set({ side }),
-  setReady: () => set({ ready: true }),
+  setReady: () => set({ ready: true, veiled: false }),
 }))

@@ -8,6 +8,7 @@ import { unfinished, usePlay } from '@/stores/game'
 import { useSettings } from '@/stores/settings'
 import { useView } from '@/stores/view'
 import { Action, Back, Choices, Slider, Steps } from '@/ui/controls'
+import { ThemeChoice } from '@/ui/ThemeChoice'
 
 type Preset = 'untimed' | 'blitz' | 'rapid' | 'custom'
 const PRESETS: [Preset, string][] = [['untimed', 'Untimed'], ['blitz', 'Blitz'], ['rapid', 'Rapid'], ['custom', 'Custom']]
@@ -41,8 +42,8 @@ export function Setup({ computer = false }: { computer?: boolean }) {
   return (
     <main className="absolute inset-0">
       <Back to="/play" />
-      <section aria-labelledby="setup" className="smoked arrive absolute flex flex-col overflow-y-auto px-7 py-7 text-lg wide:top-1/2 wide:right-10 wide:max-h-[calc(100dvh-2.5rem)] wide:w-[min(30rem,46vw)] wide:-translate-y-1/2 wide:px-10 wide:py-9 tall:inset-x-4 tall:bottom-[max(1rem,env(safe-area-inset-bottom))] sm:tall:inset-x-16 short:py-4">
-        <h1 id="setup" className="border-b border-gold/25 pb-5 font-title text-[2.6rem] leading-none short:pb-3 short:text-3xl">{computer ? 'Play Computer' : 'Two Players'}</h1>
+      <section aria-labelledby="setup" className="smoked arrive absolute flex flex-col overflow-y-auto px-7 py-7 text-lg wide:top-1/2 wide:right-10 wide:max-h-[calc(100dvh-2.5rem)] wide:w-[min(30rem,46vw)] wide:-translate-y-1/2 wide:px-10 wide:py-9 tall:inset-x-4 tall:bottom-[max(1rem,env(safe-area-inset-bottom))] sm:tall:inset-x-16 tall:max-h-[calc(100dvh-5.5rem)] short:py-4">
+        <h1 id="setup" className="border-b border-gold/25 pb-5 font-title text-4xl leading-none sm:text-[2.6rem] short:pb-3 short:text-3xl">{computer ? 'Play Computer' : 'Two Players'}</h1>
         {computer && (
           <>
             <div className="border-b border-gold/25 py-5 short:py-2">
@@ -66,6 +67,10 @@ export function Setup({ computer = false }: { computer?: boolean }) {
             </div>
           )}
           <p className="mt-1 min-h-6 text-base text-ivory/70" aria-live="polite">{describeLimit(limit)}</p>
+        </div>
+        <div className="border-b border-gold/25 py-5 short:py-2">
+          <h2 className="mb-3 text-ivory/70 short:mb-1">Theme</h2>
+          <ThemeChoice />
         </div>
         <Action onClick={begin} className="mt-7 w-full short:mt-3">{sure ? 'Begin, and drop the unfinished game' : 'Begin'}</Action>
       </section>

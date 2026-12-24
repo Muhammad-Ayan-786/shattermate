@@ -1,4 +1,4 @@
-import { Suspense, use, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, use, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Bloom, DepthOfField, EffectComposer, ToneMapping } from '@react-three/postprocessing'
 import { ToneMappingMode } from 'postprocessing'
@@ -12,15 +12,17 @@ import { Sparks } from './effects/Sparks'
 import { Passes } from './passes'
 import { Pieces } from './pieces/Pieces'
 import { QUALITY, type Quality } from './quality'
-import { loadNoise } from './sky/clouds'
+import { Clouds, loadNoise } from './sky/clouds'
 import { Mist } from './sky/Mist'
-import { buildEnvironment, SUN } from './sky/sky'
+import { buildEnvironment } from './sky/sky'
+import { Hall } from './themes/Hall'
+import { THEMES, type Theme } from './themes/themes'
 
 const noiseReady = loadNoise()
 
 export default function Scene() {
   const name = useSettings((s) => s.quality), quality = QUALITY[name]
-  const [life, setLife] = useState(0)
+  const [life, setLife] = useState(0), theme = useTheme()
   return (
     <Canvas
       key={`${quality.effects} ${life}`}      // edge smoothing is fixed when a canvas is made
@@ -29,7 +31,7 @@ export default function Scene() {
       gl={{ antialias: !quality.effects, powerPreference: 'high-performance', stencil: false }}
       shadows="percentage"
       onCreated={({ gl }) => {
-        gl.toneMappingExposure = 1.15; gl.shadowMap.autoUpdate = false
+        gl.shadowMap.autoUpdate = false
         // the graphics card can drop a page, for example after sleep. The loading screen covers it, and the scene is built again
         const { domElement: dom } = gl
         dom.addEventListener('webglcontextlost', () => { if (dom.isConnected) { dom.style.visibility = 'hidden'; useView.setState({ ready: false }) } })
@@ -37,27 +39,45 @@ export default function Scene() {
       }}
     >
       <Suspense fallback={null}>
-        <World quality={quality} />
+        <World quality={quality} theme={theme} />
       </Suspense>
       <CameraRig />
     </Canvas>
   )
 }
 
-function World({ quality }: { quality: Quality }) {
+/* The theme on show. When another is chosen the picture goes dark first, and World lights it again. */
+function useTheme(): Theme {
+  const wanted = useSettings((s) => s.theme), [shown, setShown] = useState(wanted)
+  useEffect(() => {
+    if (wanted === shown) return
+    useView.setState({ veiled: true })
+    const wait = setTimeout(() => setShown(wanted), 320)
+    return () => { clearTimeout(wait); if (useSettings.getState().theme === shown) useView.setState({ veiled: false }) }
+  }, [wanted, shown])
+  return THEMES[shown]
+}
+
+function World({ quality, theme }: { quality: Quality; theme: Theme }) {
   const noise = use(noiseReady)
   const { gl, scene, camera } = useThree()
-  const passes = useMemo(() => new Passes(noise), [noise])
+  const passes = useMemo(() => new Passes(), []), clouds = useMemo(() => theme.clouds && new Clouds(noise, theme, theme.clouds), [noise, theme])
   useEffect(() => () => passes.dispose(), [passes])
 
-  useEffect(() => {
-    const light = buildEnvironment(gl)
-    scene.environment = light
+  useLayoutEffect(() => {
+    passes.clouds = clouds
+    return () => { passes.clouds = null; clouds?.dispose() }
+  }, [passes, clouds])
+
+  const count = useRef({ frames: 0, since: 0, shown: 0 })
+  useLayoutEffect(() => {
+    const light = buildEnvironment(gl, theme, noise)
+    scene.environment = light.texture; gl.toneMappingExposure = theme.exposure
+    if (count.current.shown > 3) { count.current.shown = -9; useView.setState({ veiled: true }) }       // let the clouds gather before showing them
     return () => { scene.environment = null; light.dispose() }
-  }, [gl, scene])
+  }, [gl, scene, theme, noise])
 
   const size = useMemo(() => new THREE.Vector2(), [])
-  const count = useRef({ frames: 0, since: 0, shown: 0 })
   useFrame(({ clock }) => {
     gl.getDrawingBufferSize(size)
     passes.resize(size.x, size.y, quality)
@@ -76,29 +96,28 @@ function World({ quality }: { quality: Quality }) {
 
   return (
     <>
-      <Lights />
-      <primitive object={passes.clouds.back} />
-      <Board mirror={passes.mirror} />
+      <Lights theme={theme} />
+      {clouds ? <primitive key={`back ${theme.name}`} object={clouds.back} /> : <Hall theme={theme} noise={noise} />}
+      <Board mirror={passes.mirror} ember={theme.ember} />
       <Marks />
-      <Pieces passes={passes} quality={quality} />
-      <Mist noise={noise} />
-      <primitive object={passes.clouds.front} />
-      <Sparks />
+      <Pieces passes={passes} quality={quality} theme={theme} />
+      <Mist key={`mist ${theme.name}`} noise={noise} look={theme.mist} />
+      {clouds && <primitive key={`front ${theme.name}`} object={clouds.front} />}
+      {clouds && <Sparks />}
       {quality.effects && <Effects quality={quality} />}
     </>
   )
 }
 
-function Lights() {
-  const at = useMemo(() => SUN.clone().multiplyScalar(16).setY(6.4), [])
+function Lights({ theme: { light, fill } }: { theme: Theme }) {
   return (
     <>
       <directionalLight
-        color="#ffd9b4" intensity={1.45} position={at} castShadow
+        color={light.color} intensity={light.power} position={light.at} castShadow
         shadow-mapSize={[2048, 2048]} shadow-radius={5} shadow-bias={-.0006} shadow-normalBias={.02}
         shadow-camera-left={-6.6} shadow-camera-right={6.6} shadow-camera-top={6.6} shadow-camera-bottom={-6.6} shadow-camera-near={2} shadow-camera-far={34}
       />
-      <directionalLight color="#cfdde0" intensity={.5} position={[5, 9, 9]} />
+      <directionalLight color={fill.color} intensity={fill.power} position={[5, 9, 9]} />
     </>
   )
 }

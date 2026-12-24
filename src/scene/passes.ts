@@ -2,11 +2,11 @@ import * as THREE from 'three'
 import { Mirror } from './board/mirror'
 import { glassInputs, mirrorGlass, mirrorObsidian, wallMaterial } from './pieces/glass'
 import type { Quality } from './quality'
-import { Clouds } from './sky/clouds'
+import type { Clouds } from './sky/clouds'
 
 /* The pictures drawn before the main one: clouds, the reflection in the board, and what the glass looks through. */
 export class Passes {
-  readonly clouds: Clouds
+  clouds: Clouds | null = null          // none inside the hall
   readonly mirror = new Mirror()
   readonly glass = glassInputs()
   white: THREE.Group | null = null
@@ -20,14 +20,13 @@ export class Passes {
   private kept = new Map<THREE.Object3D, boolean>()
   private clear = new THREE.Color()
 
-  constructor(noise: THREE.Data3DTexture) {
-    this.clouds = new Clouds(noise)
+  constructor() {
     this.glass.behind.value = this.behind.texture
     this.glass.walls.value = this.walls.texture
   }
 
   resize(w: number, h: number, q: Quality) {
-    this.clouds.resize(w * q.clouds, h * q.clouds)
+    this.clouds?.resize(w * q.clouds, h * q.clouds)
     this.mirror.resize(w * q.mirror, h * q.mirror)
     this.behind.setSize(Math.round(w * q.behind), Math.round(h * q.behind))
     this.walls.setSize(Math.round(w * q.walls), Math.round(h * q.walls))
@@ -38,7 +37,7 @@ export class Passes {
     const { white, black } = this
     if (!white || !black) return
     camera.updateMatrixWorld()
-    this.clouds.render(gl, camera, time)
+    this.clouds?.render(gl, camera, time)
 
     const before = gl.getRenderTarget(), alpha = gl.getClearAlpha()
     gl.getClearColor(this.clear)
@@ -82,7 +81,7 @@ export class Passes {
   private restore() { for (const [o, v] of this.kept) o.visible = v; this.kept.clear() }
 
   dispose() {
-    this.clouds.dispose(); this.mirror.dispose(); this.behind.dispose(); this.walls.dispose()
+    this.mirror.dispose(); this.behind.dispose(); this.walls.dispose()
     this.wall.dispose(); this.mirrorWhite.dispose(); this.mirrorBlack.dispose()
   }
 }

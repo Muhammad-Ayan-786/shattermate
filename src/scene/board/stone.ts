@@ -56,10 +56,10 @@ export function stoneMaterial(marble: THREE.Texture, black: THREE.Texture, mirro
 }
 
 /* The carved frame: black stone, warmed from below by the ember light held in the cloud. */
-export function frameMaterial(black: THREE.Texture) {
+export function frameMaterial(black: THREE.Texture, ember: { value: number }) {
   const m = new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.3, envMapIntensity: 0.55, clearcoat: 0.35, clearcoatRoughness: 0.14 })
   m.onBeforeCompile = (s) => {
-    s.uniforms.blackMap = { value: black }
+    s.uniforms.blackMap = { value: black }; s.uniforms.ember = ember
     s.vertexShader = s.vertexShader
       .replace('#include <common>', `#include <common>
         varying vec3 vWorld; varying vec3 vFace;`)
@@ -67,7 +67,7 @@ export function frameMaterial(black: THREE.Texture) {
         vWorld = (modelMatrix * vec4(transformed, 1.0)).xyz; vFace = normal;`)
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>
-        varying vec3 vWorld; varying vec3 vFace; uniform sampler2D blackMap;`)
+        varying vec3 vWorld; varying vec3 vFace; uniform sampler2D blackMap; uniform float ember;`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         vec3 w3 = pow(abs(normalize(vFace)), vec3(4.0)); w3 /= w3.x + w3.y + w3.z;
         float dark = texture2D(blackMap, vWorld.zy * .3).r * w3.x + texture2D(blackMap, vWorld.xz * .3 + .37).r * w3.y + texture2D(blackMap, vWorld.xy * .3 + .71).r * w3.z;
@@ -81,7 +81,7 @@ export function frameMaterial(black: THREE.Texture) {
         // light comes from below, so the undersides of the carving catch it most
         vec3 outward = abs(vWorld.x) > abs(vWorld.z) ? vec3(sign(vWorld.x), 0.0, 0.0) : vec3(0.0, 0.0, sign(vWorld.z));
         float catchIt = .10 + 1.5 * pow(max(dot(f, normalize(outward - vec3(0.0, .75, 0.0))), 0.0), 2.6);
-        totalEmissiveRadiance += side * catchIt * beat * (vec3(1.0, .30, .055) * exp(-up / .26) * 1.5 + vec3(.9, .30, .07) * exp(-up / .7) * .10);`)
+        totalEmissiveRadiance += side * catchIt * beat * ember * (vec3(1.0, .30, .055) * exp(-up / .26) * 1.5 + vec3(.9, .30, .07) * exp(-up / .7) * .10);`)
       .replace('#include <opaque_fragment>', `
         outgoingLight = max(outgoingLight - reflectedLight.directSpecular * .85 - clearcoatSpecularDirect * material.clearcoat * .85, 0.0);
         #include <opaque_fragment>`)

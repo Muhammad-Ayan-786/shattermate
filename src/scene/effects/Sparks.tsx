@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 
@@ -31,6 +31,7 @@ export function Sparks({ count = 46 }) {
     p.renderOrder = 1001
     return p
   }, [count])
+  useEffect(() => () => { points.geometry.dispose(); points.material.dispose() }, [points])
   useFrame(({ clock, gl, camera }) => {
     const u = points.material.uniforms
     u.time.value = clock.elapsedTime + 20

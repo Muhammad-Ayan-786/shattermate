@@ -177,6 +177,13 @@ Targets: 60 fps on a normal laptop, at least 30 fps on a mid-range phone.
 - Phase 4, same laptop and method, later the same day: Low 53 / 48 fps, Medium 52 / 43 fps, High 26 / 23 fps. The laptop was slower by then: the finished phase 3 and phase 4 versions, measured in turn on Medium, both gave 40 to 58 fps.
 - Phase 5, same laptop: while Hard plays, 60 fps on Medium at 1280 × 800 (slowest frame 100 ms), and 53 fps in the finished build at 1920 × 1080 with the preview pane also open. Hard answers 1.0 to 1.4 seconds after a move, most of it a pause so that the last move can be seen.
 - Phase 5 levels, measured with `tools/match.mjs`: Medium beat Easy 54 to 0, Hard beat Medium 33 to 0. Medium scored 32% against the engine held to 1320 Elo (14 games); Hard won 4 of 4 against 1800. A simple program that plays like a beginner won 43 of 108 games against Easy, with 15 draws. No real beginner has tried it yet.
+- Phase 6, same laptop, 1920 × 1080, low view, frames a second standing still / camera circling. Test pages are capped at 60.
+
+  | | Dusk | Night | Aurora | Marble Hall |
+  |---|---|---|---|---|
+  | Low | 60 / 60 | 60 / 60 | 60 / 50 | 54 / 60 |
+  | Medium | 59 / 55 | 56 / 54 | 60 / 60 | 60 / 60 |
+  | High | 31 / 27 | 27 / 25 | 30 / 32 | 32 / 33 |
 - Only measured numbers are reported.
 
 ## 7. Accessibility

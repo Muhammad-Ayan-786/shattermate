@@ -3,6 +3,7 @@ import { useLocation } from 'react-router'
 import { useSettings, type QualityName } from '@/stores/settings'
 import { useView } from '@/stores/view'
 import { Back, Choices, Switch } from '@/ui/controls'
+import { ThemeChoice } from '@/ui/ThemeChoice'
 import { EffectsSlider, MusicButton, MusicSlider, TrackChoice } from '@/ui/SoundControls'
 
 const LEVELS: [QualityName, string][] = [['low', 'Low'], ['medium', 'Medium'], ['high', 'High']]
@@ -16,6 +17,7 @@ export function Settings() {
       <Back to={from}>{from === '/play/game' ? 'Back to the game' : 'Back'}</Back>
       <section aria-labelledby="settings" className="smoked arrive absolute overflow-y-auto px-6 pt-7 pb-4 text-lg wide:top-1/2 wide:left-[7.5vw] wide:max-h-[calc(100dvh-9rem)] wide:w-[min(40rem,85vw)] wide:-translate-y-1/2 wide:px-12 wide:pt-10 tall:inset-x-4 tall:top-20 tall:max-h-[calc(100dvh-6rem)] sm:tall:inset-x-16 sm:tall:px-12 short:max-h-[calc(100dvh-4rem)] short:translate-y-[calc(-50%+1.4rem)] short:pt-4">
         <h1 id="settings" className="mb-3 font-title text-5xl leading-none short:text-3xl">Settings</h1>
+        <Row name="Theme"><ThemeChoice className="w-full py-2 sm:w-96" /></Row>
         <Row name="Graphics quality" note={speed ? `${speed.fps} frames a second now` : undefined}><Choices label="Graphics quality" value={quality} options={LEVELS} change={(q) => set({ quality: q })} /></Row>
         <Row name="Sound"><span className="flex w-full wide:w-72 sm:w-72"><EffectsSlider /></span></Row>
         <Row name="Music"><span className="flex w-full wide:w-72 sm:w-72"><MusicSlider /></span></Row>
