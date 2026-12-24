@@ -1,4 +1,4 @@
-import { Suspense, use, useEffect, useMemo, useRef } from 'react'
+import { Suspense, use, useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Bloom, DepthOfField, EffectComposer, ToneMapping } from '@react-three/postprocessing'
 import { ToneMappingMode } from 'postprocessing'
@@ -19,14 +19,21 @@ const noiseReady = loadNoise()
 
 export default function Scene() {
   const name = useView((s) => s.quality), quality = QUALITY[name]
+  const [life, setLife] = useState(0)
   return (
     <Canvas
-      key={quality.effects ? 'effects' : 'plain'}      // edge smoothing is fixed when a canvas is made
+      key={`${quality.effects} ${life}`}      // edge smoothing is fixed when a canvas is made
       dpr={[.75, quality.pixels]}
       camera={{ near: .1, far: 200, fov: 38 }}
       gl={{ antialias: !quality.effects, powerPreference: 'high-performance', stencil: false }}
       shadows="percentage"
-      onCreated={({ gl }) => { gl.toneMappingExposure = 1.15; gl.shadowMap.autoUpdate = false }}
+      onCreated={({ gl }) => {
+        gl.toneMappingExposure = 1.15; gl.shadowMap.autoUpdate = false
+        // the graphics card can drop a page, for example after sleep. The loading screen covers it, and the scene is built again
+        const { domElement: dom } = gl
+        dom.addEventListener('webglcontextlost', () => { if (dom.isConnected) { dom.style.visibility = 'hidden'; useView.setState({ ready: false }) } })
+        dom.addEventListener('webglcontextrestored', () => { if (dom.isConnected) setLife((n) => n + 1) })
+      }}
     >
       <Suspense fallback={null}>
         <World quality={quality} />

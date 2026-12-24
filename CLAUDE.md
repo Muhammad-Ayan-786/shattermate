@@ -33,6 +33,9 @@ Cinematic 3D chess for the browser. Requirements, folders, versions and phases a
 - Test timings in a visible page: a hidden tab slows its timers.
 - `tools/playtest.js` plays random games and compares the board with the rules. Rerun it after any change to movement: with the dev server running, enter `(await import('/tools/playtest.js')).run()` in the browser console.
 - `window.skygambit` (pieces, game store, camera) exists only on the dev server, for tests.
+- Test 3D pages one browser at a time for speed or pictures: several at once can make the graphics card drop a page.
+- Sound effects are made in `src/audio/synth.ts` from maths. Claude cannot hear them: measure them, and ask the user how they sound.
+- Music by Scott Buckley is CC BY 4.0: the credit in the Sound panel must stay, wherever that panel moves to.
 - When measuring speed, make sure nothing else is drawing the scene, such as an open preview pane.
 
 ## Commands
@@ -40,14 +43,15 @@ Cinematic 3D chess for the browser. Requirements, folders, versions and phases a
 - `npm test` runs the rules and tap tests. `npm run dev:pane` (port 5178, its own cache) is for Claude's preview, so it never blocks `npm run dev`.
 - The page takes `?view=seat|low|close|above`, `&side=b` and `&quality=low|medium|high`, for quick comparisons.
 - `python tools/build_pieces.py` rebuilds the piece shapes, `python tools/build_board.py` the frame and stone textures, `python tools/build_noise.py` the cloud texture. All need numpy and scipy; the first two also need scikit-image, manifold3d and Pillow.
+- `python tools/build_shards.py` cuts the pieces into the chunks they break into (`shards.glb`). Rerun it whenever a piece's shape changes, the knight included.
 
 ## Progress
 - [x] Prototype committed (`9569c9c`): plain JavaScript, used as a source to port from
 - [x] Phase 0: documents, approved 24 December 2026
 - [x] Phase 1: look test, approved 24 December 2026 (the knight is still a stand-in; the user has not chosen one)
 - [x] Phase 2: rules, marks, movement, two players, approved 24 December 2026
-- [ ] Phase 3: captures, special moves, sound, music, **in progress**
-- [ ] Phase 4: menu, HUD, clocks, settings, autosave
+- [x] Phase 3: captures, special moves, sound, music, approved 24 December 2026
+- [ ] Phase 4: menu, HUD, clocks, settings, autosave, **in progress**
 - [ ] Phase 5: computer opponent
 - [ ] Phase 6: Night, Aurora, Marble Hall
 - [ ] Phase 7: history, replay, analysis, daily puzzle

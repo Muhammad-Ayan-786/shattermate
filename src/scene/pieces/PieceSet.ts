@@ -1,12 +1,18 @@
 import * as THREE from 'three'
 import type { Kind, PlayedMove, Square } from '@/core/types'
 import { calm } from '../calm'
+import { Chunks, type Push } from '../effects/Chunks'
+import { wear } from '../passes'
 import { placeX, placeZ } from '../squares'
+import type { Crack } from './glass'
 
 export const NAMES: Record<Kind, string> = { p: 'pawn', r: 'rook', n: 'knight', b: 'bishop', q: 'queen', k: 'king' }
 export const RADIUS: Record<Kind, number> = { p: .315, r: .36, n: .36, b: .345, q: .385, k: .395 }
-const HEIGHT: Record<Kind, number> = { p: .95, r: 1.1, n: 1.3, b: 1.34, q: 1.57, k: 1.76 }
+export const HEIGHT: Record<Kind, number> = { p: .95, r: 1.1, n: 1.3, b: 1.34, q: 1.57, k: 1.76 }
 const REST = .0006, HELD = .07, LEAN = .10
+const DRAWN_BACK = .16, RAISED = .12, REACH = .64          // the attacker's wind-up, and how far from the victim it stops
+const SLOW = .2, BEAT = .5                                 // slow motion when a queen or rook breaks: how slow, how long
+const GROW = .42
 
 export type Piece = {
   kind: Kind; white: boolean; mesh: THREE.Mesh
@@ -14,39 +20,54 @@ export type Piece = {
   lift: number             // height above the stone, before any flight
   standIn: Piece | null    // a promoted piece waits for its pawn to arrive
 }
-type Push = { x: number; z: number }
+/* Seconds for each part of a move. A plain move is only 'go'; a capture draws back, lunges, holds while the cracks run, then settles. */
+type Plan = { back: number; go: number; hold: number; settle: number; stop: number }      // stop: how much of the way the lunge covers
 type Flight = {
-  t: number; time: number; x0: number; z0: number; y0: number; x: number; z: number; run: number; leap: number
-  hit: ((push: Push) => void) | null
+  t: number; plan: Plan; x0: number; z0: number; y0: number; x: number; z: number; run: number; leap: number
+  victim: Piece | null; aimed: boolean
   land: (() => void) | null
 }
+/* Moments the sounds, the shaking and the splinters follow. */
+export type Moment = 'lift' | 'go' | 'land' | 'crack' | 'break' | 'promote'
+export type Look = { plain: THREE.Material; cracked: THREE.Material }
+const inOut = (t: number) => (t < .5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2)
 
 /* The 32 pieces as things on a table. It is told what happened and catches up; it never decides anything. */
 export class PieceSet {
   readonly white = new THREE.Group()
   readonly black = new THREE.Group()
   readonly at = new Map<Square, Piece>()
-  onShatter: (shape: THREE.BufferGeometry, white: boolean, place: THREE.Vector3, push: Push) => void = () => {}
+  onMoment: (what: Moment, piece: Piece, push: Push) => void = () => {}
+  pace = 1                 // below 1 in slow motion; the splinters follow it too
   private moving = new Map<Piece, Flight>()
+  private growing = new Map<Piece, { t: number; pawn: Piece }>()
   private held: Piece | null = null
   private restless = true
+  private slow = 0
+  private warm = 4         // for the first frames two pieces wear the cracking look, so the first capture does not stutter
+  private chunks: Chunks
   private axis = new THREE.Vector3()
   private tilt = new THREE.Quaternion()
   private probe = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 16))
 
-  constructor(private shapes: Record<string, THREE.BufferGeometry>, private glass: THREE.Material, private obsidian: THREE.Material) {
+  constructor(private shapes: Record<string, THREE.BufferGeometry>, seeds: Record<string, number[]>, private glass: Look, private obsidian: Look, cracks: [Crack, Crack]) {
     this.white.name = 'glass'; this.black.name = 'obsidian'
+    this.chunks = new Chunks(shapes, seeds, [this.white, this.black], cracks)
   }
 
-  get busy() { return this.moving.size > 0 }
+  get busy() { return this.moving.size > 0 || this.growing.size > 0 }
+  get capturing() { for (const f of this.moving.values()) if (f.victim) return true; return this.slow > 0 }
 
-  useGlass(glass: THREE.Material) {
+  useGlass(glass: Look) {
+    const { plain } = this.glass
     this.glass = glass
-    for (const m of this.white.children) (m as THREE.Mesh).material = glass
+    this.warm = 4
+    for (const m of this.white.children as THREE.Mesh[]) wear(m, m.userData.look === plain ? glass.plain : glass.cracked)
   }
 
   setPosition(fen: string) {
-    this.white.clear(); this.black.clear(); this.at.clear(); this.moving.clear(); this.held = null
+    this.chunks.reset()
+    this.white.clear(); this.black.clear(); this.at.clear(); this.moving.clear(); this.growing.clear(); this.held = null; this.slow = 0
     fen.split(' ')[0].split('/').forEach((row, r) => {
       let file = 0
       for (const ch of row) {
@@ -62,6 +83,7 @@ export class PieceSet {
   /* The new position is recorded at once; the pieces then catch up. */
   play(move: PlayedMove) {
     this.hold(null)
+    this.settle()                                   // one capture at a time: an earlier one gives way
     const { at } = this, mover = at.get(move.from)!
     const taken = move.captured ? at.get(move.captured.on)! : null
     if (move.captured) at.delete(move.captured.on)
@@ -72,15 +94,23 @@ export class PieceSet {
       const promoted = this.make(move.promotion, mover.white, move.to)
       promoted.standIn = mover
       at.set(move.to, promoted)
-      land = () => { this.hide(mover); promoted.standIn = null; this.show(promoted) }
+      land = () => { promoted.standIn = null; promoted.mesh.scale.setScalar(.01); this.show(promoted); this.growing.set(promoted, { t: 0, pawn: mover }); this.tell('promote', promoted) }
     }
-    this.fly(mover, move.to, mover.kind === 'n' ? 1.45 : .14, taken && ((push) => this.shatter(taken, push)), land)
+    this.fly(mover, move.to, mover.kind === 'n' ? 1.45 : .14, taken, land, move.captured?.on !== move.to)
     if (move.castle) {
       const rook = at.get(move.castle.from)!
       at.delete(move.castle.from)
       at.set(move.castle.to, rook)
-      this.fly(rook, move.castle.to, 2.05, null, null)      // the rook hops over its king
+      this.fly(rook, move.castle.to, 2.05, null, null, false, .16)      // the rook follows, hopping over its king
     }
+  }
+
+  /* Finishes whatever is under way at once. A click during a capture does this. */
+  skip() {
+    for (const [p, f] of [...this.moving]) this.finish(p, f, true)
+    for (const p of [...this.growing.keys()]) this.grown(p)
+    this.slow = 0
+    this.restless = true
   }
 
   /* Lifts the chosen piece a finger's width off the stone. */
@@ -90,8 +120,14 @@ export class PieceSet {
   }
 
   /* Returns true while anything that casts a shadow may have moved. */
-  update(dt: number): boolean {
-    if (!this.moving.size && !this.restless) return false
+  update(real: number): boolean {
+    if (this.warm >= 0) this.rehearse()
+    // slow motion eases out again
+    this.pace = this.slow > 0 ? SLOW + (1 - SLOW) * Math.max(0, 1 - this.slow / (BEAT * .4)) : 1
+    this.slow = Math.max(0, this.slow - real)
+    const dt = real * this.pace
+    this.chunks.update(dt)
+    if (!this.busy && !this.restless) return false
     this.restless = false
     for (const p of this.at.values()) {
       const want = p === this.held ? HELD : 0, gap = want - p.lift
@@ -100,18 +136,47 @@ export class PieceSet {
       p.mesh.position.y = REST + p.lift
       if (p.lift !== want) this.restless = true
     }
-    for (const [p, f] of this.moving) {
-      f.t = Math.min(1, f.t + dt / f.time)
-      const k = f.t < .5 ? 4 * f.t ** 3 : 1 - (2 - 2 * f.t) ** 3 / 2, { mesh } = p
-      mesh.position.set(f.x0 + (f.x - f.x0) * k, REST + f.y0 * (1 - k) + f.leap * 4 * k * (1 - k), f.z0 + (f.z - f.z0) * k)
-      // it leans into the move, then rocks back as it slows
-      this.axis.set((f.z - f.z0) / f.run, 0, -(f.x - f.x0) / f.run)
-      mesh.quaternion.setFromAxisAngle(this.axis, Math.sin(f.t * Math.PI * 2) * LEAN * Math.min(1, f.run / 3))
-      mesh.quaternion.multiply(this.tilt.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, p.yaw))
-      if (f.hit && f.run * (1 - k) < .6) this.strike(f)
-      if (f.t === 1) { p.lift = 0; mesh.position.y = REST; this.finish(p, f) }
+    for (const [p, f] of [...this.moving]) if (this.moving.get(p) === f) this.advance(p, f, dt)
+    for (const [p, g] of [...this.growing]) {
+      g.t += dt / GROW
+      if (g.t >= 1) { this.grown(p); continue }
+      // the pawn sinks into the light as the new piece rises out of it
+      const up = 1 - (1 - g.t) ** 3, rise = up + Math.sin(g.t * Math.PI) * .10, down = Math.max(.01, 1 - g.t * 2.2)
+      p.mesh.scale.set(.55 + .45 * up, Math.max(.01, rise), .55 + .45 * up)
+      g.pawn.mesh.scale.set(.4 + .6 * down, down, .4 + .6 * down)
     }
     return true
+  }
+
+  private advance(p: Piece, f: Flight, dt: number) {
+    const { plan, victim, run } = f, { mesh } = p, was = f.t
+    f.t += dt
+    if (plan.back ? was < plan.back && f.t >= plan.back : was <= 0 && f.t > 0) this.tell('go', p)
+    const lunge = f.t - plan.back, hold = lunge - plan.go, settle = hold - plan.hold
+    let k: number, raised = 0
+    if (lunge < 0) {                                        // draw back
+      const u = Math.sin(Math.max(0, f.t / plan.back) * Math.PI / 2)
+      k = -DRAWN_BACK / run * u; raised = RAISED * u
+    } else if (hold < 0) {
+      const u = lunge / plan.go, from = plan.back ? -DRAWN_BACK / run : 0
+      k = from + (plan.stop - from) * (victim ? u ** 2.3 : inOut(u)); raised = plan.back ? RAISED : 0
+    } else if (settle < 0) {                                // hold still while the cracks run
+      k = plan.stop; raised = RAISED
+      if (victim) this.crack(p, f, victim, hold / plan.hold)
+    } else {
+      if (f.victim) this.strike(p, f)
+      const u = plan.settle ? Math.min(1, settle / plan.settle) : 1, e = 1 - (1 - u) ** 3
+      k = plan.stop + (1 - plan.stop) * e; raised = plan.back ? RAISED * (1 - e) : 0
+      if (u === 1) { this.finish(p, f, true); return }
+    }
+    const over = Math.max(0, k)
+    mesh.position.set(f.x0 + (f.x - f.x0) * k, REST + f.y0 * (1 - over) + f.leap * 4 * over * (1 - over) + raised, f.z0 + (f.z - f.z0) * k)
+    // it leans into the move, then rocks back as it slows
+    this.axis.set((f.z - f.z0) / run, 0, -(f.x - f.x0) / run)
+    const share = Math.max(0, Math.min(1, lunge / plan.go))
+    const lean = plan.back ? (lunge < 0 ? -.10 * raised / RAISED : hold < 0 ? -.10 + .26 * share : .16 * raised / RAISED) : Math.sin(share * Math.PI * 2) * LEAN * Math.min(1, run / 3)
+    mesh.quaternion.setFromAxisAngle(this.axis, lean)
+    mesh.quaternion.multiply(this.tilt.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, p.yaw))
   }
 
   /* Every piece the ray goes through, nearest first. Each is two plain cylinders: a wide foot and a slimmer body. */
@@ -134,7 +199,8 @@ export class PieceSet {
   }
 
   private make(kind: Kind, white: boolean, square: Square): Piece {
-    const mesh = new THREE.Mesh(this.shapes[NAMES[kind]], white ? this.glass : this.obsidian)
+    const mesh = new THREE.Mesh(this.shapes[NAMES[kind]], undefined)
+    wear(mesh, (white ? this.glass : this.obsidian).plain)
     mesh.name = `${white ? 'white' : 'black'} ${NAMES[kind]}`
     mesh.castShadow = !white
     // knights face the other side, turned a little so the head reads from the seat
@@ -148,34 +214,86 @@ export class PieceSet {
   private show(p: Piece) { (p.white ? this.white : this.black).add(p.mesh); this.restless = true }
   private hide(p: Piece) { p.mesh.removeFromParent(); this.restless = true }
 
-  private fly(p: Piece, to: Square, leap: number, hit: Flight['hit'], land: Flight['land']) {
+  private fly(p: Piece, to: Square, leap: number, victim: Piece | null, land: Flight['land'], beside = false, wait = 0) {
     // moved again before landing: finish what the first flight was going to do
     const before = this.moving.get(p)
-    if (before) this.finish(p, before)
+    if (before) this.finish(p, before, false)
     if (p.standIn) this.arrive(p.standIn)
+    if (this.growing.has(p)) this.grown(p)
     const from = p.mesh.position, x = placeX(to), z = placeZ(to), run = Math.hypot(x - from.x, z - from.z) || .001
-    const quiet = calm()
-    this.moving.set(p, { t: 0, time: quiet ? .01 : .40 + run * .07 + (leap > 1 ? .2 : 0), x0: from.x, z0: from.z, y0: from.y - REST, x, z, run, leap, hit, land })
+    const time = .40 + run * .07 + (leap > 1 ? .2 : 0), major = victim?.kind === 'q' || victim?.kind === 'r'
+    const plan: Plan = calm() ? { back: 0, go: .01, hold: 0, settle: 0, stop: 1 }
+      : !victim ? { back: 0, go: time, hold: 0, settle: 0, stop: 1 }
+      // a pawn taking in passing stops level with its victim instead of in front of it
+      : { back: .15, go: .20 + run * (leap > 1 ? .11 : .032), hold: major ? .48 : .34, settle: .26, stop: beside ? .5 : 1 - Math.min(REACH, run * .7) / run }
+    this.moving.set(p, { t: -wait, plan, x0: from.x, z0: from.z, y0: from.y - REST, x, z, run, leap, victim, aimed: false, land })
+    if (victim) { this.arriveAll(victim); this.tell('lift', p) }
   }
-  private strike(f: Flight) {
-    const { hit } = f
-    f.hit = null
-    hit?.({ x: (f.x - f.x0) / f.run, z: (f.z - f.z0) / f.run })
+  private push(p: Piece, victim: Piece): Push {
+    const x = victim.mesh.position.x - p.mesh.position.x, z = victim.mesh.position.z - p.mesh.position.z, l = Math.hypot(x, z) || 1
+    return { x: x / l, z: z / l }
   }
-  private finish(p: Piece, f: Flight) {
+  private crack(p: Piece, f: Flight, victim: Piece, k: number) {
+    if (!f.aimed) {
+      f.aimed = true
+      const push = this.push(p, victim), r = RADIUS[victim.kind] * .7
+      const blow = new THREE.Vector3(-push.x * r, HEIGHT[victim.kind] * (f.leap > 1 ? .8 : .45), -push.z * r)
+      this.chunks.aim(NAMES[victim.kind], victim.white, blow.applyAxisAngle(THREE.Object3D.DEFAULT_UP, -victim.yaw))
+      wear(victim.mesh, (victim.white ? this.glass : this.obsidian).cracked)
+      this.tell('crack', victim, push)
+    }
+    this.chunks.run(victim.white, k)
+  }
+  /* The victim breaks. */
+  private strike(p: Piece, f: Flight) {
+    const victim = f.victim!, push = this.push(p, victim)
+    f.victim = null
+    this.hide(victim)
+    if (calm()) { this.tell('break', victim, push); return }
+    const major = victim.kind === 'q' || victim.kind === 'r'
+    if (!f.aimed) this.crack(p, f, victim, 1)
+    this.chunks.burst(NAMES[victim.kind], victim.white, victim.mesh, (victim.white ? this.glass : this.obsidian).cracked, push, major ? 1.15 : 1)
+    if (major) this.slow = BEAT
+    this.tell('break', victim, push)
+  }
+  private finish(p: Piece, f: Flight, there: boolean) {
     this.moving.delete(p)
-    this.strike(f)
+    if (f.victim) this.strike(p, f)
+    if (there) {
+      p.lift = 0
+      p.mesh.position.set(f.x, REST, f.z)
+      p.mesh.quaternion.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, p.yaw)
+      this.tell('land', p)
+    }
     f.land?.()
+    this.restless = true
+  }
+  private grown(p: Piece) {
+    this.hide(this.growing.get(p)!.pawn)
+    this.growing.delete(p)
+    p.mesh.scale.setScalar(1)
   }
   private arrive(p: Piece) {
     const f = this.moving.get(p)
-    if (f) this.finish(p, f)
+    if (f) this.finish(p, f, true)
   }
-  private shatter(p: Piece, push: Push) {
-    if (p.standIn) this.arrive(p.standIn)       // taken before its pawn had even landed
-    const f = this.moving.get(p)
-    if (f) this.finish(p, f)
-    this.hide(p)
-    if (!calm()) this.onShatter(p.mesh.geometry, p.white, p.mesh.position, push)
+  /* A piece about to be taken stands where the rules say it stands, whatever it was still doing. */
+  private arriveAll(p: Piece) {
+    if (p.standIn) this.arrive(p.standIn)
+    this.arrive(p)
+    if (this.growing.has(p)) this.grown(p)
   }
+  private settle() {
+    for (const [p, f] of [...this.moving]) if (f.victim) this.finish(p, f, true)
+    this.slow = 0
+  }
+  private rehearse() {
+    const on = this.warm-- > 0
+    for (const [group, look] of [[this.white, this.glass], [this.black, this.obsidian]] as const) {
+      const mesh = group.children[0] as THREE.Mesh | undefined
+      if (mesh) wear(mesh, on ? look.cracked : look.plain)
+    }
+  }
+  private still: Push = { x: 0, z: 0 }
+  private tell(what: Moment, p: Piece, push = this.still) { this.onMoment(what, p, push) }
 }

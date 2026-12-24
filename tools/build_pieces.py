@@ -244,7 +244,7 @@ def shaded(m):
     return pos, nor.astype("f4"), tri
 
 
-def write_glb(parts, path=OUT):
+def write_glb(parts, path=OUT, extras=None):
     # KHR_mesh_quantization: 16-bit positions and normals, half the size
     blob, views, acc, meshes, nodes = b"", [], [], [], []
     def add(a, target, kind, comp, minmax=False):
@@ -273,7 +273,7 @@ def write_glb(parts, path=OUT):
         nodes.append(dict(name=name, mesh=len(meshes) - 1, translation=mid.tolist(), scale=[half] * 3))
     doc = dict(asset=dict(version="2.0", generator="skygambit tools"), scene=0,
                extensionsUsed=["KHR_mesh_quantization"], extensionsRequired=["KHR_mesh_quantization"],
-               scenes=[dict(nodes=list(range(len(nodes))))], nodes=nodes, meshes=meshes,
+               scenes=[dict(nodes=list(range(len(nodes))), **(dict(extras=extras) if extras else {}))], nodes=nodes, meshes=meshes,
                accessors=acc, bufferViews=views, buffers=[dict(byteLength=len(blob))])
     js = json.dumps(doc, separators=(",", ":")).encode()
     js += b" " * (-len(js) % 4)
@@ -282,11 +282,11 @@ def write_glb(parts, path=OUT):
                     + struct.pack("<I4s", len(blob), b"BIN\0") + blob)
 
 
+MAKERS = dict(pawn=pawn, rook=rook, knight=knight, bishop=bishop, queen=queen, king=king)
+
 if __name__ == "__main__":
-
-
     parts = {}
-    for name, make in dict(pawn=pawn, rook=rook, knight=knight, bishop=bishop, queen=queen, king=king).items():
+    for name, make in MAKERS.items():
         m = make()
         assert not m.is_empty() and m.volume() > 0, f"{name} is not a solid"
         parts[name] = shaded(m)

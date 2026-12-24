@@ -46,16 +46,15 @@ export class Passes {
 
     // 1. the pieces upside down
     this.only(scene, white, black)
-    const [w, b] = [(white.children[0] as THREE.Mesh).material, (black.children[0] as THREE.Mesh).material] as THREE.Material[]
     dress(white, this.mirrorWhite); dress(black, this.mirrorBlack)
     this.draw(gl, this.mirror.target, scene, this.mirror.aim(camera))
-    dress(white, w); dress(black, b)
+    undress(white); undress(black)
 
     // 2. the far wall of every glass piece
     black.visible = false
     dress(white, this.wall)
     this.draw(gl, this.walls, scene, camera)
-    dress(white, w)
+    undress(white)
     this.restore()
 
     // 3. everything except the glass
@@ -88,6 +87,12 @@ export class Passes {
   }
 }
 
+/* What a mesh looks like in the main picture. The passes dress it differently for a moment, then put this back. */
+export function wear(mesh: THREE.Mesh, material: THREE.Material) { mesh.material = mesh.userData.look = material }
+
+function undress(group: THREE.Group) {
+  for (const o of group.children) (o as THREE.Mesh).material = o.userData.look
+}
 function dress(group: THREE.Group, material: THREE.Material) {
   for (const o of group.children) (o as THREE.Mesh).material = material
 }

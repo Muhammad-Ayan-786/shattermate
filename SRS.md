@@ -172,6 +172,7 @@ Targets: 60 fps on a normal laptop, at least 30 fps on a mid-range phone.
 - The 3D scene and the engine load after the first screen, behind a styled loading screen. Without WebGL 2 there is a clear message.
 - Phase 1 on this laptop (Intel Iris Xe), headless Chrome, capped at 60, at 1920 × 1080: Low 60 fps (seat view), Medium 60 fps in all four views, High 39 fps (low view). High at 1280 × 800: 60 fps. No real phone has been measured yet.
 - Phase 2, same laptop and method, 1920 × 1080, seat view, standing still / while a piece is taken and the camera swings: Low 60 / 60 fps, Medium 60 / 57 fps, High 36 / 33 fps with one 100 ms frame. No real phone has been measured yet.
+- Phase 3, same laptop and method, standing still / while a queen breaks and the camera swings: Low 60 / 60 fps, Medium 60 / 60 fps, High 34 / 34 fps. Longest capture 1.9 seconds (a pawn takes a rook and becomes a queen); a pawn capture takes 1.0.
 - Only measured numbers are reported.
 
 ## 7. Accessibility

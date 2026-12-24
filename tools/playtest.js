@@ -20,11 +20,11 @@ export async function run(seconds = 40, seed = 11, start) {
   const settle = () => { for (let i = 0; i < 80 && set.busy; i++) set.update(0.05) }
   // where the pieces really stand on screen, not only in the record
   const seen = (fen) => {
-    const want = wanted(fen), shown = [...set.white.children, ...set.black.children]
+    const want = wanted(fen), shown = [...set.white.children, ...set.black.children].filter((m) => m.userData.piece)       // not the flying chunks
     if (shown.length !== Object.keys(want).length) return `${shown.length} pieces shown`
     for (const [square, c] of Object.entries(want)) {
       const { mesh, kind, white } = set.at.get(square), { x, y, z } = mesh.position
-      if (!shown.includes(mesh) || (white ? kind.toUpperCase() : kind) !== c || y > 0.001 || Math.hypot(x - square.charCodeAt(0) + 100.5, z - 4.5 + +square[1]) > 1e-6) return `${c} is not on ${square}`
+      if (!shown.includes(mesh) || (white ? kind.toUpperCase() : kind) !== c || y > 0.001 || mesh.scale.x !== 1 || mesh.material !== mesh.userData.look || Math.hypot(x - square.charCodeAt(0) + 100.5, z - 4.5 + +square[1]) > 1e-6) return `${c} is not on ${square}`
     }
     return null
   }
@@ -68,7 +68,8 @@ export async function run(seconds = 40, seed = 11, start) {
       if (m.captured) out.captures++
       if (m.isEnPassant()) out.enPassant++
       if (m.isKingsideCastle() || m.isQueensideCastle()) out.castles++
-      if (rnd() < 0.7) settle(); else set.update(0.05)      // often the next move comes before the last has landed
+      const how = rnd()
+      if (how < 0.6) settle(); else if (how < 0.75) { set.update(0.05); set.skip() } else set.update(0.05 + rnd() * 0.9)      // often the next move comes before the last has landed
       if (!check(rules, m.san)) break
     }
     if (out.games % 4 === 0) await new Promise((r) => setTimeout(r, 0))

@@ -3,9 +3,10 @@ import { usePlay } from '@/stores/game'
 import { useSettings } from '@/stores/settings'
 import { useView } from '@/stores/view'
 
-const LANDING = 950       // long enough to see the move arrive before the camera leaves
+const PAUSE = 280        // a breath after the piece lands
+const LATEST = 2300      // never wait longer than this for the pieces
 
-/* Two players, one screen: after each move the camera goes round to whoever is next. Play is never blocked while it does.
+/* Two players, one screen: once a move has been shown the camera goes round to whoever is next. Play is never blocked while it does.
    Returns a number that changes each time the screen should darken for a handover. */
 export function useSwing(): number {
   const [handover, setHandover] = useState(0)
@@ -23,14 +24,17 @@ export function useSwing(): number {
     const stopPlay = usePlay.subscribe((now, was) => {
       if (now.state === was.state) return
       if (now.state.id !== was.state.id) { clearTimeout(timer); useView.getState().face(now.state.turn) }
-      else if (useSettings.getState().swing) face(LANDING)
+      else if (useSettings.getState().swing) face(LATEST)
+    })
+    const stopView = useView.subscribe((now, was) => {
+      if (now.settled !== was.settled && now.settled && useSettings.getState().swing) face(PAUSE)
     })
     const stopSettings = useSettings.subscribe((now, was) => {
       if (now.swing === was.swing) return
       if (now.swing) face(0)
       else clearTimeout(timer)
     })
-    return () => { clearTimeout(timer); stopPlay(); stopSettings() }
+    return () => { clearTimeout(timer); stopPlay(); stopView(); stopSettings() }
   }, [])
   return handover
 }

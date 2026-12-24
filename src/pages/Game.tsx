@@ -1,5 +1,6 @@
 import { Component, lazy, Suspense, useEffect, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { Curtain } from '@/app/Curtain'
+import { startSound } from '@/audio/sound'
 import { hasWebGL2 } from '@/app/webgl'
 import { describe } from '@/core/words'
 import { usePlay } from '@/stores/game'
@@ -7,6 +8,7 @@ import { useSettings } from '@/stores/settings'
 import { useView, type QualityName } from '@/stores/view'
 import { Pick } from '@/ui/Pick'
 import { Promotion } from '@/ui/Promotion'
+import { Volume } from '@/ui/Volume'
 import { useSwing } from './useSwing'
 
 const Scene = lazy(() => import('@/scene/Scene'))
@@ -18,6 +20,7 @@ export function Game() {
   const [able] = useState(hasWebGL2)
   const ready = useView((s) => s.ready), spoken = usePlay((s) => s.spoken)
   const handover = useSwing()
+  useEffect(startSound, [])
   if (!able) return <Curtain open={false} problem="This browser cannot show 3D graphics. Please update it, or turn on hardware acceleration in its settings." />
   return (
     <main className="relative h-dvh">
@@ -71,8 +74,9 @@ function Bar() {
         <Pick on={swing} onClick={() => set({ swing: !swing })}>Swing</Pick>
         <Pick on={dim} disabled={!swing} className="disabled:opacity-40" onClick={() => set({ dim: !dim })}>Dim</Pick>
       </div>
-      <div className="flex flex-wrap items-center gap-x-6 [@media(max-height:480px)]:flex-col [@media(max-height:480px)]:items-end" role="group" aria-label="Quality">
+      <div className="flex flex-wrap items-center gap-x-5 sm:gap-x-6 [@media(max-height:480px)]:flex-col [@media(max-height:480px)]:items-end" role="group" aria-label="Quality and sound">
         {LEVELS.map(([name, label]) => <Pick key={name} on={quality === name} onClick={() => setQuality(name)}>{label}</Pick>)}
+        <Volume />
         {speed && <span className="lifted w-14 text-right tabular-nums">{speed.fps} fps</span>}
       </div>
     </div>

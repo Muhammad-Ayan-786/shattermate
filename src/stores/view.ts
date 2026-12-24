@@ -10,6 +10,7 @@ type View = {
   /* counts requests, so choosing the same view again still resets the camera */
   asked: number
   quality: QualityName
+  settled: number        // how many moves of this game the pieces have finished showing
   ready: boolean
   speed: { fps: number; width: number; height: number } | null
   show: (view: ViewName) => void
@@ -26,6 +27,7 @@ export const useView = create<View>((set) => ({
   side: pick(ask.get('side'), ['w', 'b'], 'w'),
   asked: 0,
   quality: pick(ask.get('quality'), ['low', 'medium', 'high'], 'medium'),
+  settled: 0,
   ready: false,
   speed: null,
   show: (view) => set((s) => ({ view, asked: s.asked + 1 })),

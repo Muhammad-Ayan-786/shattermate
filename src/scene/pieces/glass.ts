@@ -24,9 +24,46 @@ export function wallMaterial() {
   })
 }
 
+/* Cracks run along the lines where the piece will break. Freshly broken faces lie on those lines too, so they glow and then cool. */
+export type Crack = {
+  crackSeeds: { value: THREE.Vector3[] }      // centre of each chunk
+  crackFrom: { value: THREE.Vector3 }         // where the blow landed
+  crackFront: { value: number }               // how far the cracks have run
+  crackHeat: { value: number }
+}
+export const CHUNKS = 12
+export const newCrack = (): Crack => ({
+  crackSeeds: { value: Array.from({ length: CHUNKS }, () => new THREE.Vector3()) },
+  crackFrom: { value: new THREE.Vector3() }, crackFront: { value: -1 }, crackHeat: { value: 0 },
+})
+const CRACKS = `
+  varying vec3 vLocal; uniform vec3 crackSeeds[${CHUNKS}], crackFrom; uniform float crackFront, crackHeat;
+  vec2 crackAt(vec3 p) {                      // the bright line, and the glow round it
+    int mine = 0; float near = 1e9, gap = 1e9;
+    for (int i = 0; i < ${CHUNKS}; i++) { vec3 d = p - crackSeeds[i]; float l = dot(d, d); if (l < near) { near = l; mine = i; } }
+    vec3 c = crackSeeds[mine];
+    for (int i = 0; i < ${CHUNKS}; i++) if (i != mine) gap = min(gap, dot((crackSeeds[i] + c) * .5 - p, normalize(crackSeeds[i] - c)));
+    gap = abs(gap);
+    float w = fwidth(gap);
+    // finer cracks wander between the main ones
+    float hair = abs(sin(p.x * 29.0 + 2.6 * sin(p.y * 13.0 + p.z * 19.0)) * sin(p.z * 27.0 + 2.2 * sin(p.y * 17.0 - p.x * 15.0)));
+    float fine = smoothstep(.05, .0, hair) * smoothstep(.12, .02, gap) * .45;
+    float reached = smoothstep(crackFront, crackFront - .18, distance(p, crackFrom));
+    float bright = max(smoothstep(.007 + w, .002, gap), fine);
+    // once it has broken, the same places are whole faces: they smoulder unevenly instead of blazing
+    if (crackFront > 8.0) {
+      float grain = sin(p.x * 31.0 + 4.0 * sin(p.y * 11.0)) * sin(p.y * 27.0 + 3.0 * sin(p.z * 14.0)) * sin(p.z * 33.0 + 3.0 * sin(p.x * 12.0));
+      bright *= .03 + .15 * smoothstep(-.35, .75, grain);
+    }
+    return vec2(bright, exp(-gap * gap / .0022) * (crackFront > 8.0 ? .45 : 1.0)) * reached * crackHeat;
+  }`
+const withLocal = (vertex: string) => vertex
+  .replace('#include <common>', '#include <common>\n varying vec3 vLocal;')
+  .replace('#include <project_vertex>', 'vLocal = transformed;\n #include <project_vertex>')
+
 /* Clear glass. Light bends in at the front, crosses the piece, bends out at the back, and then
    either lands on the board, or leaves for the sky. */
-export function glassMaterial(inputs: GlassInputs, { spread = false } = {}) {
+export function glassMaterial(inputs: GlassInputs, { spread = false, crack = null as Crack | null } = {}) {
   const m = new THREE.MeshPhysicalMaterial({ color: '#000000', roughness: 0.03, ior: IOR, specularIntensity: 1, envMapIntensity: 1.25 })
   m.defines = { ...m.defines, ...(spread ? { GLASS_SPREAD: 1 } : {}) }
   m.onBeforeCompile = (s) => {
@@ -98,14 +135,31 @@ export function glassMaterial(inputs: GlassInputs, { spread = false } = {}) {
         outgoingLight = max(outgoingLight, 0.0) + (1.0 - mirrorish) * (light + frost * vec3(1.0, .965, .89));
       }
       #endif
+      ${crack ? 'vec2 split = crackAt(vLocal); outgoingLight += split.x * vec3(2.5, 2.6, 2.8) + split.y * vec3(.55, .60, .70);' : ''}
       #include <opaque_fragment>`)
+    if (!crack) return
+    Object.assign(s.uniforms, crack)
+    s.vertexShader = withLocal(s.vertexShader)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>' + CRACKS)
   }
-  m.customProgramCacheKey = () => `glass${spread}`
+  m.customProgramCacheKey = () => `glass${spread}${!!crack}`
   return m
 }
 
-export function obsidianMaterial() {
-  return new THREE.MeshPhysicalMaterial({ color: '#050506', roughness: 0.09, ior: 1.6, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 1.25 })
+export function obsidianMaterial(crack: Crack | null = null) {
+  const m = new THREE.MeshPhysicalMaterial({ color: '#050506', roughness: 0.09, ior: 1.6, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 1.25 })
+  if (!crack) return m
+  m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, crack)
+    s.vertexShader = withLocal(s.vertexShader)
+    s.fragmentShader = s.fragmentShader
+      .replace('#include <common>', '#include <common>' + CRACKS)
+      .replace('#include <opaque_fragment>', `vec2 split = crackAt(vLocal);        // fire inside the stone
+        outgoingLight += split.x * vec3(5.0, 1.25, .16) + split.y * vec3(1.5, .20, .014);
+        #include <opaque_fragment>`)
+  }
+  m.customProgramCacheKey = () => 'obsidian-crack'
+  return m
 }
 
 /* Lighter stand-ins, only ever seen upside down in the polished board. */

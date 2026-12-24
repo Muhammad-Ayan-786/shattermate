@@ -3,30 +3,53 @@ import { useFrame, useLoader, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { usePlay } from '@/stores/game'
+import { sound } from '@/audio/sound'
+import { useView } from '@/stores/view'
+import { calm } from '../calm'
 import { Shards } from '../effects/shards'
+import { Taken } from '../effects/Taken'
 import { shapesOf } from '../models'
 import type { Passes } from '../passes'
 import type { Quality } from '../quality'
 import { SUN } from '../sky/sky'
 import { useBoardInput } from './useBoardInput'
-import { glassMaterial, obsidianMaterial } from './glass'
-import { PieceSet, RADIUS, type Piece } from './PieceSet'
+import { glassMaterial, newCrack, obsidianMaterial, type Crack } from './glass'
+import { PieceSet, RADIUS, type Look, type Piece } from './PieceSet'
 
 /* Shows the game. It listens to the game's state and never changes it, except to report where the player tapped. */
 export function Pieces({ passes, quality }: { passes: Passes; quality: Quality }) {
-  const model = useLoader(GLTFLoader, `${import.meta.env.BASE_URL}models/pieces.glb`)
-  const glass = useMemo(() => glassMaterial(passes.glass, { spread: quality.spread }), [passes, quality.spread])
-  const [set, shards] = useMemo(() => {
-    const shards = new Shards(), set = new PieceSet(shapesOf(model), glass, obsidianMaterial())
-    set.onShatter = (...how) => shards.burst(...how)
+  const [model, broken] = useLoader(GLTFLoader, ['pieces', 'shards'].map((name) => `${import.meta.env.BASE_URL}models/${name}.glb`))
+  const cracks = useMemo<[Crack, Crack]>(() => [newCrack(), newCrack()], [])
+  const glass = useMemo<Look>(() => ({
+    plain: glassMaterial(passes.glass, { spread: quality.spread }), cracked: glassMaterial(passes.glass, { spread: quality.spread, crack: cracks[0] }),
+  }), [passes, quality.spread, cracks])
+  const shake = useRef(0)
+  const [set, shards, ghosts] = useMemo(() => {
+    const shards = new Shards(), chunks = shapesOf(broken)
+    const set = new PieceSet({ ...shapesOf(model), ...chunks }, broken.scene.userData.seeds, glass, { plain: obsidianMaterial(), cracked: obsidianMaterial(cracks[1]) }, cracks)
+    set.onMoment = (what, p, push) => {
+      const { position, geometry } = p.mesh, major = p.kind === 'q' || p.kind === 'r'
+      const at = { pan: position.x * (useView.getState().side === 'w' ? .11 : -.11), low: p.white ? 1 : .8 }
+      if (what === 'go') { if (p.kind === 'n' || set.capturing) sound('rush', at) }
+      else if (what === 'break') sound(p.white ? 'glass' : 'stone', at)
+      else if (what === 'land') sound('land', { ...at, low: at.low * (1.12 - RADIUS[p.kind] * .5) })
+      else if (what !== 'lift') sound(what, at)
+      if (what === 'break' && major) sound('boom', { pan: at.pan })
+      if (what === 'break' && !calm()) {
+        shards.burst(geometry, p.white, position, push)
+        shards.light(position, p.white ? '#dfe6f2' : '#ff6a1e', major ? 5.5 : 4, p.white ? .8 : 1.2)
+        shake.current = major ? 1 : .6
+      }
+      if (what === 'promote') shards.light(position, '#ffc36a', 3.4)
+    }
     set.setPosition(usePlay.getState().state.fen)
-    return [set, shards] as const
+    return [set, shards, chunks] as const
     // the glass can change later without starting again
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [model])
+  }, [model, broken])
 
   useLayoutEffect(() => { passes.white = set.white; passes.black = set.black }, [passes, set])
-  useEffect(() => { set.useGlass(glass); return () => glass.dispose() }, [set, glass])
+  useEffect(() => { set.useGlass(glass); return () => { glass.plain.dispose(); glass.cracked.dispose() } }, [set, glass])
   useEffect(() => usePlay.subscribe((now, was) => {
     if (now.state !== was.state) {
       const next = now.state.id === was.state.id && now.state.moves.length === was.state.moves.length + 1
@@ -39,10 +62,24 @@ export function Pieces({ passes, quality }: { passes: Passes; quality: Quality }
 
   const gl = useThree((s) => s.gl), camera = useThree((s) => s.camera)
   const ground = useRef<(set: PieceSet) => void>(null)
-  useFrame((_, dt) => {
+  useFrame(({ clock }, dt) => {
     dt = Math.min(dt, .05)
-    shards.update(dt)
     if (set.update(dt)) { gl.shadowMap.needsUpdate = true; ground.current?.(set) }
+    shards.update(dt * set.pace)
+    if (!set.busy) {
+      const { moves, check, result } = usePlay.getState().state, { settled } = useView.getState()
+      if (settled !== moves.length) {
+        useView.setState({ settled: moves.length })
+        if (moves.length > settled) { if (result) sound(result.kind === 'checkmate' ? 'mate' : 'draw'); else if (check) sound('check') }
+      }
+    }
+    // a small shake: the picture slides a little, the camera itself never moves
+    const cam = camera as THREE.PerspectiveCamera
+    if (shake.current > .01) {
+      shake.current *= Math.exp(-dt * 7)
+      const { width, height } = gl.domElement, a = shake.current * height * .009, t = clock.elapsedTime
+      cam.setViewOffset(width, height, Math.sin(t * 71) * a, Math.sin(t * 83 + 1) * a, width, height)
+    } else if (shake.current) { shake.current = 0; cam.clearViewOffset() }
   })
   useEffect(() => { if (import.meta.env.DEV) Object.assign(window, { skygambit: { set, play: usePlay, camera, gl } }) }, [set, camera, gl])
 
@@ -52,6 +89,7 @@ export function Pieces({ passes, quality }: { passes: Passes; quality: Quality }
       <primitive object={set.black} />
       <primitive object={shards.group} />
       <Grounding place={ground} set={set} />
+      <Taken shapes={ghosts} />
     </>
   )
 }
@@ -69,7 +107,9 @@ function Grounding({ place, set }: { place: React.RefObject<((set: PieceSet) => 
     place.current = ({ white, black }) => {
       let i = 0, j = 0
       for (const group of [white, black]) for (const mesh of group.children) {
-        const p = mesh.userData.piece as Piece, { x, y, z } = mesh.position, near = 1 / (1 + y * 1.1)
+        const p = mesh.userData.piece as Piece | undefined
+        if (!p) continue                 // a flying chunk
+        const { x, y, z } = mesh.position, near = mesh.scale.x / (1 + y * 1.1)
         const size = RADIUS[p.kind] * (p.white ? 2.35 : 2.75) * near
         o.position.set(x, .0015, z); o.rotation.y = 0; o.scale.set(size, 1, size); o.updateMatrix()
         shade.current!.setMatrixAt(i++, o.matrix)

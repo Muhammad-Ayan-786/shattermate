@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { Square } from '@/core/types'
 import { usePlay } from '@/stores/game'
+import { useView } from '@/stores/view'
 import { calm } from '../calm'
 import { placeX, placeZ } from '../squares'
 
@@ -15,9 +16,11 @@ export function Marks() {
   const marks = useMemo(build, [])
   useEffect(() => {
     marks.show(usePlay.getState())
-    return usePlay.subscribe((now, was) => {
+    const stop = useView.subscribe((now, was) => { if (now.settled !== was.settled) marks.show(usePlay.getState()) })
+    const stopPlay = usePlay.subscribe((now, was) => {
       if (now.state !== was.state || now.options !== was.options || now.cursor !== was.cursor || now.chosen !== was.chosen) marks.show(now)
     })
+    return () => { stop(); stopPlay() }
   }, [marks])
   useFrame((s) => { marks.time.value = s.clock.elapsedTime })
   return <primitive object={marks.mesh} />
@@ -102,7 +105,7 @@ function build() {
       put(TRAIL, (x0 + x1) / 2, (z0 + z1) / 2, .6, Math.hypot(x1 - x0, z1 - z0), Math.atan2(x1 - x0, z1 - z0))
       on(STOOD, last.from); on(STOOD, last.to)
     }
-    if (state.check) on(CHECK, state.check, 1.7)
+    if (state.check && useView.getState().settled >= state.moves.length) on(CHECK, state.check, 1.7)      // once the piece giving it has arrived
     if (chosen) on(CHOSEN, chosen, 1.1)
     for (const { to, captures } of options) on(captures ? TAKE : GO, to, 1.1)
     if (cursor) on(CURSOR, cursor)

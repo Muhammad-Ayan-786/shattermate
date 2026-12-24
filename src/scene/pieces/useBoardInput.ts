@@ -19,17 +19,23 @@ export function useBoardInput(set: PieceSet) {
     let start: { x: number; y: number; id: number } | null = null, looking = 0
     const down = (e: PointerEvent) => { start = e.isPrimary && e.button === 0 ? { x: e.clientX, y: e.clientY, id: e.pointerId } : null }   // a second finger means zoom, not a tap
     const up = (e: PointerEvent) => {
-      if (start?.id === e.pointerId && Math.hypot(e.clientX - start.x, e.clientY - start.y) < 8) usePlay.getState().tap(under(e))
+      if (start?.id === e.pointerId && Math.hypot(e.clientX - start.x, e.clientY - start.y) < 8) {
+        if (set.capturing) set.skip()          // a click ends the show, and still counts as a tap
+        usePlay.getState().tap(under(e))
+      }
       start = null
     }
+    const key = (e: KeyboardEvent) => { if (set.capturing && ['Enter', ' ', 'Escape'].includes(e.key)) set.skip() }
     const drop = () => { start = null }
     const move = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse' || e.buttons || looking) return
       looking = requestAnimationFrame(() => { looking = 0; dom.style.cursor = usePlay.getState().canTap(under(e)) ? 'pointer' : 'grab' })
     }
+    addEventListener('keydown', key, true)
     dom.addEventListener('pointerdown', down); dom.addEventListener('pointerup', up); dom.addEventListener('pointercancel', drop); dom.addEventListener('pointermove', move)
     return () => {
       cancelAnimationFrame(looking)
+      removeEventListener('keydown', key, true)
       dom.removeEventListener('pointerdown', down); dom.removeEventListener('pointerup', up); dom.removeEventListener('pointercancel', drop); dom.removeEventListener('pointermove', move)
     }
   }, [dom, camera, set])
