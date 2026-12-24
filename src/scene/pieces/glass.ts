@@ -32,11 +32,11 @@ export function glassMaterial(inputs: GlassInputs, { spread = false } = {}) {
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, { behindMap: inputs.behind, wallMap: inputs.walls, screenSize: inputs.screen, toScreen: inputs.toScreen })
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\n varying vec3 vWorld;')
-      .replace('#include <project_vertex>', '#include <project_vertex>\n vWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;')
+      .replace('#include <common>', '#include <common>\n varying vec3 vWorld; varying float vUp;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\n vUp = transformed.y; vWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;')
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>
-        varying vec3 vWorld; uniform sampler2D behindMap, wallMap; uniform vec2 screenSize; uniform mat4 toScreen, projectionMatrix;`)
+        varying vec3 vWorld; varying float vUp; uniform sampler2D behindMap, wallMap; uniform vec2 screenSize; uniform mat4 toScreen, projectionMatrix;`)
       .replace('void main() {', `
         #ifdef ENVMAP_TYPE_PMREM
         // where the bent light changes fast from one pixel to the next it is blurred by the same amount, so edges do not sparkle
@@ -94,7 +94,7 @@ export function glassMaterial(inputs: GlassInputs, { spread = false } = {}) {
         light *= exp(-thick * vec3(.10, .12, .22));                    // the faintest warmth in thick glass
         // a breath of frost low in the piece, lit by the sky, so clear pieces still read as white
         vec3 up = transformDirectionByInverseViewMatrix(normal, viewMatrix);
-        float frost = (.045 + .110 * smoothstep(.42, .0, vWorld.y)) * (.6 + .4 * up.y);
+        float frost = (.045 + .110 * smoothstep(.42, .0, vUp)) * (.6 + .4 * up.y);
         outgoingLight = max(outgoingLight, 0.0) + (1.0 - mirrorish) * (light + frost * vec3(1.0, .965, .89));
       }
       #endif

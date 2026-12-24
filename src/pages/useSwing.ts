@@ -1,0 +1,36 @@
+import { useEffect, useState } from 'react'
+import { usePlay } from '@/stores/game'
+import { useSettings } from '@/stores/settings'
+import { useView } from '@/stores/view'
+
+const LANDING = 950       // long enough to see the move arrive before the camera leaves
+
+/* Two players, one screen: after each move the camera goes round to whoever is next. Play is never blocked while it does.
+   Returns a number that changes each time the screen should darken for a handover. */
+export function useSwing(): number {
+  const [handover, setHandover] = useState(0)
+  useEffect(() => {
+    let timer = 0
+    const face = (delay: number) => {
+      clearTimeout(timer)
+      timer = window.setTimeout(() => {
+        const { state } = usePlay.getState(), { side } = useView.getState()
+        if (state.result || side === state.turn) return
+        useView.getState().face(state.turn)
+        if (useSettings.getState().dim) setHandover((n) => n + 1)
+      }, delay)
+    }
+    const stopPlay = usePlay.subscribe((now, was) => {
+      if (now.state === was.state) return
+      if (now.state.id !== was.state.id) { clearTimeout(timer); useView.getState().face(now.state.turn) }
+      else if (useSettings.getState().swing) face(LANDING)
+    })
+    const stopSettings = useSettings.subscribe((now, was) => {
+      if (now.swing === was.swing) return
+      if (now.swing) face(0)
+      else clearTimeout(timer)
+    })
+    return () => { clearTimeout(timer); stopPlay(); stopSettings() }
+  }, [])
+  return handover
+}

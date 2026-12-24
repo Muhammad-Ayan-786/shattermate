@@ -1,5 +1,6 @@
 import * as THREE from 'three'
-import type { Side, ViewName } from '@/stores/view'
+import type { Side } from '@/core/types'
+import type { ViewName } from '@/stores/view'
 
 type Pose = { eye: THREE.Vector3; look: THREE.Vector3; fov: number }
 type Spec = { eye: [number, number, number]; look: [number, number, number]; fov: number; fill: number; tall: number }
@@ -7,7 +8,7 @@ type Spec = { eye: [number, number, number]; look: [number, number, number]; fov
 /* tall: the same for its height, frame included.
    fill: how much of the picture's width the board may take (over 1 lets it run off the sides) */
 const VIEWS: Record<ViewName, Spec> = {
-  seat: { eye: [0, 7.2, 10.6], look: [0, -.55, .75], fov: 38, fill: .90, tall: .84 },   // a player's own eyes
+  seat: { eye: [0, 9.6, 8.8], look: [0, -.55, .42], fov: 38, fill: .90, tall: .84 },   // a player leaning in: high enough that no pawn hides the middle of the square behind it
   low: { eye: [6.6, 3.5, 10.6], look: [.2, .2, 0], fov: 40, fill: .95, tall: .86 },
   close: { eye: [1.75, 1.42, 6.9], look: [.1, .72, 2.6], fov: 34, fill: 9, tall: 9 },
   above: { eye: [0, 14.2, 4.2], look: [0, 0, .12], fov: 38, fill: .94, tall: .84 },

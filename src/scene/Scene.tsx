@@ -5,6 +5,7 @@ import { ToneMappingMode } from 'postprocessing'
 import * as THREE from 'three'
 import { useView } from '@/stores/view'
 import { Board } from './board/Board'
+import { Marks } from './board/Marks'
 import { CameraRig } from './camera/CameraRig'
 import { Sparks } from './effects/Sparks'
 import { Passes } from './passes'
@@ -70,6 +71,7 @@ function World({ quality }: { quality: Quality }) {
       <Lights />
       <primitive object={passes.clouds.back} />
       <Board mirror={passes.mirror} />
+      <Marks />
       <Pieces passes={passes} quality={quality} />
       <Mist noise={noise} />
       <primitive object={passes.clouds.front} />

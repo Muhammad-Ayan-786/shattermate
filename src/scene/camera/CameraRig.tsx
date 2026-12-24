@@ -4,9 +4,10 @@ import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { OrbitControls as Controls } from 'three-stdlib'
 import { useView } from '@/stores/view'
+import { calm } from '../calm'
 import { poseFor } from './views'
 
-type Flight = { t: number; time: number; a0: number; a1: number; r0: number; r1: number; y0: number; y1: number; look0: THREE.Vector3; look1: THREE.Vector3; fov0: number; fov1: number }
+type Flight = { t: number; time: number; a0: number; a1: number; r0: number; r1: number; y0: number; y1: number; eye1: THREE.Vector3; look0: THREE.Vector3; look1: THREE.Vector3; fov0: number; fov1: number }
 const ease = (t: number) => (t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2)
 
 /* Orbit and zoom by hand, and smooth arcs round the board when the view or the player changes. */
@@ -14,13 +15,20 @@ export function CameraRig() {
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera
   const aspect = useThree((s) => s.size.width / s.size.height)
   const { view, side, asked } = useView()
-  const controls = useRef<Controls>(null), flight = useRef<Flight | null>(null), before = useRef({ side, aspect: 0 })
+  const controls = useRef<Controls>(null), flight = useRef<Flight | null>(null), before = useRef({ side, asked, aspect: 0 })
 
   useEffect(() => {
-    const to = poseFor(view, side, aspect), c = controls.current!
+    const c = controls.current!
     const placed = before.current.aspect !== aspect        // first picture, or the window changed shape
     const turned = before.current.side !== side
-    before.current = { side, aspect }
+    // the next player keeps the angle and distance in use now, seen from their own side
+    const now = flight.current ? { eye: flight.current.eye1, look: flight.current.look1, fov: flight.current.fov1 } : { eye: camera.position, look: c.target, fov: camera.fov }
+    // (unless a swing was stopped by hand halfway, which would leave everyone on the wrong side from then on)
+    const seated = now.eye.z > 0 === (before.current.side === 'w')
+    const keep = turned && !placed && seated && before.current.asked === asked
+    const over = (p: THREE.Vector3) => new THREE.Vector3(-p.x, p.y, -p.z)
+    const to = keep ? { eye: over(now.eye), look: over(now.look), fov: now.fov } : poseFor(view, side, aspect)
+    before.current = { side, asked, aspect }
     if (placed) {
       flight.current = null
       camera.position.copy(to.eye); c.target.copy(to.look); camera.fov = to.fov
@@ -30,11 +38,10 @@ export function CameraRig() {
     const a0 = Math.atan2(camera.position.x, camera.position.z), a1 = Math.atan2(to.eye.x, to.eye.z)
     let turn = THREE.MathUtils.euclideanModulo(a1 - a0 + Math.PI, Math.PI * 2) - Math.PI
     if (turned && turn < -.1) turn += Math.PI * 2          // players always swap round the same way
-    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
     flight.current = {
-      t: 0, time: calm ? .01 : turned ? 2 : 1.6, a0, a1: a0 + turn,
+      t: 0, time: calm() ? .01 : turned ? 2 : 1.6, a0, a1: a0 + turn,
       r0: Math.hypot(camera.position.x, camera.position.z), r1: Math.hypot(to.eye.x, to.eye.z), y0: camera.position.y, y1: to.eye.y,
-      look0: c.target.clone(), look1: to.look, fov0: camera.fov, fov1: to.fov,
+      eye1: to.eye, look0: c.target.clone(), look1: to.look, fov0: camera.fov, fov1: to.fov,
     }
   }, [view, side, asked, aspect, camera])
 
