@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Skygambit — Play Computer</title>
+<!-- Tailwind CSS v3 CDN with forms and container-queries plugins -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<!-- Google Fonts: Bodoni Moda for display title, Inter for crisp UI labels -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400;6..96,500&amp;family=Inter:wght@300;400;500&amp;display=swap" rel="stylesheet"/>
+<script data-purpose="tailwind-config">
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['"Bodoni Moda"', 'Georgia', 'serif'],
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            ivory: '#F3EFE6',
+            gold: '#C6A15B',
+          },
+        },
+      },
+    };
+  </script>
+<style data-purpose="smoked-glass-panel">
+    .smoked-glass {
+      background-color: rgba(14, 17, 22, 0.72);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(198, 161, 91, 0.35);
+      border-radius: 2px;
+    }
+
+    .gold-hairline {
+      border-color: rgba(198, 161, 91, 0.25);
+    }
+  </style>
+<style data-purpose="difficulty-track">
+    .diamond-stop {
+      width: 7px;
+      height: 7px;
+      transform: rotate(45deg);
+      transition: background-color 150ms ease, border-color 150ms ease, transform 150ms ease;
+    }
+  </style>
+</head>
+<body class="relative h-screen w-screen overflow-hidden bg-[#0E1116] font-sans text-ivory select-none">
+<!-- BEGIN: FullBleedBackground -->
+<!-- Full-bleed pre-match 3D render with ivory crystal pieces on the left and quiet charcoal dusk clouds on the right -->
+<div class="fixed inset-0 z-0" data-purpose="background-scene">
+<img alt="Ivory crystal Staunton chess pieces on a floating marble and obsidian chessboard against dark charcoal dusk clouds" class="h-full w-full object-cover object-center" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBYcAZBCr6WXdomgN-imgjURmsAr6QyzQZ3ajP5RKrqavtrRH5y6P0CPYj4CpLtPOzuOHPK2-jYp33bz7XJRjNWitBac-wvv5DnzNsFgAuk144nZAjbvKa2XEZVc0JZzhzDaF-xzbiB9yRAE4yzcUy9Y0rExpstfBuLn2ZPiIc1i4wonvafh3cJz6smP1oSjopoXsM8VLXrt-wu-kgyGitf52imZODn9QKye7xWRsbO5dxKcGVVPeSxV5LxCyHElw"/>
+</div>
+<!-- END: FullBleedBackground -->
+<!-- BEGIN: TopLeftNavigation -->
+<!-- Minimal back navigation positioned cleanly at the top left -->
+<header class="fixed left-10 top-9 z-20" data-purpose="top-navigation">
+<a class="group inline-flex items-center gap-2.5 text-sm font-normal tracking-wide text-ivory/85 transition-colors hover:text-ivory" href="#back">
+<svg aria-hidden="true" class="h-4 w-4 transition-transform duration-200 group-hover:-translate-x-0.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.25" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<path d="M19 12H5"></path>
+<path d="M11 18l-6-6 6-6"></path>
+</svg>
+<span>Back</span>
+</a>
+</header>
+<!-- END: TopLeftNavigation -->
+<!-- BEGIN: MatchSetupPanel -->
+<!-- Right-side tall smoked-glass configuration panel -->
+<main class="relative z-10 flex h-full w-full items-center justify-end p-10">
+<section aria-labelledby="setup-title" class="smoked-glass flex h-full max-h-[820px] w-[520px] flex-col justify-between px-10 py-9" data-purpose="match-setup-panel">
+<!-- Title Section -->
+<div class="border-b gold-hairline pb-6">
+<h1 class="font-serif text-[44px] font-normal leading-none tracking-tight text-ivory" id="setup-title">
+          Play Computer
+        </h1>
+</div>
+<!-- Difficulty Section -->
+<div class="border-b gold-hairline py-6" data-purpose="difficulty-selector" style="padding-top: 12px;">
+<div class="mb-5 text-xs font-medium uppercase tracking-[0.16em] text-ivory/65" style="text-transform: none; letter-spacing: normal; font-size: 18px;">
+          Difficulty
+        </div>
+<!-- Horizontal track with thin gold line and diamond stops -->
+<div class="relative pt-1">
+<div aria-hidden="true" class="absolute left-[6%] right-[6%] top-[7px] h-px bg-gold/30"></div>
+<div aria-label="Difficulty" class="relative grid grid-cols-5 text-center" role="radiogroup">
+<button aria-checked="false" class="difficulty-option group flex flex-col items-center gap-3 focus:outline-none" data-difficulty="Novice" role="radio" type="button">
+<span class="diamond-stop border border-gold/45 bg-[#0E1116] group-hover:border-gold"></span>
+<span class="text-xs tracking-wide text-ivory/65 transition-colors group-hover:text-ivory" style="font-size: 16px;">Novice</span>
+</button>
+<button aria-checked="false" class="difficulty-option group flex flex-col items-center gap-3 focus:outline-none" data-difficulty="Casual" role="radio" type="button">
+<span class="diamond-stop border border-gold/45 bg-[#0E1116] group-hover:border-gold"></span>
+<span class="text-xs tracking-wide text-ivory/65 transition-colors group-hover:text-ivory" style="font-size: 16px;">Casual</span>
+</button>
+<button aria-checked="true" class="difficulty-option group flex flex-col items-center gap-3 focus:outline-none" data-difficulty="Club" role="radio" type="button">
+<span class="diamond-stop border border-gold bg-gold"></span>
+<span class="text-xs font-medium tracking-wide text-ivory transition-colors" style="font-size: 16px;">Club</span>
+</button>
+<button aria-checked="false" class="difficulty-option group flex flex-col items-center gap-3 focus:outline-none" data-difficulty="Expert" role="radio" type="button">
+<span class="diamond-stop border border-gold/45 bg-[#0E1116] group-hover:border-gold"></span>
+<span class="text-xs tracking-wide text-ivory/65 transition-colors group-hover:text-ivory" style="font-size: 16px;">Expert</span>
+</button>
+<button aria-checked="false" class="difficulty-option group flex flex-col items-center gap-3 focus:outline-none" data-difficulty="Master" role="radio" type="button">
+<span class="diamond-stop border border-gold/45 bg-[#0E1116] group-hover:border-gold"></span>
+<span class="text-xs tracking-wide text-ivory/65 transition-colors group-hover:text-ivory" style="font-size: 16px;">Master</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Clock Section -->
+<div class="border-b gold-hairline py-6" data-purpose="clock-selector" style="padding-top: 12px;">
+<div class="mb-4 text-xs font-medium uppercase tracking-[0.16em] text-ivory/65" style="text-transform: none; letter-spacing: normal; font-size: 18px;">
+          Clock
+        </div>
+<div aria-label="Clock" class="flex items-center justify-between" role="radiogroup">
+<button aria-checked="false" class="clock-option border-b border-transparent pb-1.5 text-sm tracking-wide text-ivory/65 transition-colors hover:text-ivory focus:outline-none" data-clock="Untimed" data-clock-desc="No time limit" role="radio" style="font-size: 16px;" type="button">
+            Untimed
+          </button>
+<button aria-checked="false" class="clock-option border-b border-transparent pb-1.5 text-sm tracking-wide text-ivory/65 transition-colors hover:text-ivory focus:outline-none" data-clock="Blitz" data-clock-desc="3 minutes each" role="radio" style="font-size: 16px;" type="button">
+            Blitz
+          </button>
+<button aria-checked="true" class="clock-option border-b border-gold pb-1.5 text-sm font-medium tracking-wide text-ivory transition-colors focus:outline-none" data-clock="Rapid" data-clock-desc="10 minutes each" role="radio" style="font-size: 16px;" type="button">
+            Rapid
+          </button>
+<button aria-checked="false" class="clock-option border-b border-transparent pb-1.5 text-sm tracking-wide text-ivory/65 transition-colors hover:text-ivory focus:outline-none" data-clock="Custom" data-clock-desc="Custom time control" role="radio" style="font-size: 16px;" type="button">
+            Custom
+          </button>
+</div>
+<p class="mt-3 text-xs tracking-wide text-ivory/65" id="clock-description">
+          10 minutes each
+        </p>
+</div>
+<!-- Theme Section -->
+<div class="border-b gold-hairline py-6" data-purpose="theme-selector" style="padding-top: 12px;">
+<div class="mb-4 text-xs font-medium uppercase tracking-[0.16em] text-ivory/65" style="text-transform: none; letter-spacing: normal; font-size: 18px;">
+          Theme
+        </div>
+<div aria-label="Theme" class="grid grid-cols-4 gap-3" role="radiogroup">
+<!-- Dusk -->
+<button aria-checked="true" class="theme-option group flex flex-col items-start gap-2 focus:outline-none" data-theme="Dusk" role="radio" type="button">
+<div class="theme-frame h-14 w-full overflow-hidden rounded-[2px] border border-gold">
+<div style="height: 56px; width: 100%; background: linear-gradient(to bottom, #15171B 0%, #3A3630 55%, #C6A15B 72%, #1A1A1D 100%);"></div>
+</div>
+<span class="theme-label text-xs font-medium tracking-wide text-ivory" style="font-size: 16px;">Dusk</span>
+</button>
+<!-- Night -->
+<button aria-checked="false" class="theme-option group flex flex-col items-start gap-2 focus:outline-none" data-theme="Night" role="radio" type="button">
+<div class="theme-frame h-14 w-full overflow-hidden rounded-[2px] border border-transparent transition-colors group-hover:border-gold/50">
+<div style="height: 56px; width: 100%; background: linear-gradient(to bottom, #050608 0%, #10151A 55%, #9AA3A8 62%, #10151A 68%, #0B0D10 100%);"></div>
+</div>
+<span class="theme-label text-xs tracking-wide text-ivory/65 transition-colors group-hover:text-ivory" style="font-size: 16px;">Night</span>
+</button>
+<!-- Aurora -->
+<button aria-checked="false" class="theme-option group flex flex-col items-start gap-2 focus:outline-none" data-theme="Aurora" role="radio" type="button">
+<div class="theme-frame h-14 w-full overflow-hidden rounded-[2px] border border-transparent transition-colors group-hover:border-gold/50">
+<div style="height: 56px; width: 100%; background: linear-gradient(to bottom, #0C1311 0%, #4F7A66 40%, #8FB39C 68%, #0E1412 100%);"></div>
+</div>
+<span class="theme-label text-xs tracking-wide text-ivory/65 transition-colors group-hover:text-ivory" style="font-size: 16px;">Aurora</span>
+</button>
+<!-- Marble Hall -->
+<button aria-checked="false" class="theme-option group flex flex-col items-start gap-2 focus:outline-none" data-theme="Marble Hall" role="radio" type="button">
+<div class="theme-frame h-14 w-full overflow-hidden rounded-[2px] border border-transparent transition-colors group-hover:border-gold/50">
+<div style="height: 56px; width: 100%; background: linear-gradient(to bottom, #EDE6D6 0%, #CDB48A 38%, #8A6F47 70%, #2A231A 100%);"></div>
+</div>
+<span class="theme-label text-xs tracking-wide text-ivory/65 transition-colors group-hover:text-ivory" style="font-size: 16px;">Marble Hall</span>
+</button>
+</div>
+</div>
+<!-- Action Section -->
+<div class="pt-6" data-purpose="begin-action">
+<button class="w-full rounded-[2px] border border-gold bg-transparent py-3.5 text-sm font-medium uppercase tracking-[0.2em] text-ivory transition-colors duration-200 hover:bg-gold/15 focus:outline-none" id="begin-match-btn" style="text-transform: none; letter-spacing: normal; font-size: 18px;" type="button">
+          Begin
+        </button>
+</div>
+</section>
+</main>
+<!-- END: MatchSetupPanel -->
+<script data-purpose="setup-interactions">
+    // Difficulty selection
+    const difficultyButtons = document.querySelectorAll('.difficulty-option');
+    difficultyButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        difficultyButtons.forEach((item) => {
+          item.setAttribute('aria-checked', 'false');
+          const stop = item.querySelector('.diamond-stop');
+          const label = item.querySelector('span:last-child');
+          stop.classList.remove('bg-gold', 'border-gold');
+          stop.classList.add('bg-[#0E1116]', 'border-gold/45');
+          label.classList.remove('text-ivory', 'font-medium');
+          label.classList.add('text-ivory/65');
+        });
+
+        btn.setAttribute('aria-checked', 'true');
+        const activeStop = btn.querySelector('.diamond-stop');
+        const activeLabel = btn.querySelector('span:last-child');
+        activeStop.classList.remove('bg-[#0E1116]', 'border-gold/45');
+        activeStop.classList.add('bg-gold', 'border-gold');
+        activeLabel.classList.remove('text-ivory/65');
+        activeLabel.classList.add('text-ivory', 'font-medium');
+      });
+    });
+
+    // Clock selection
+    const clockButtons = document.querySelectorAll('.clock-option');
+    const clockDescription = document.getElementById('clock-description');
+    clockButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        clockButtons.forEach((item) => {
+          item.setAttribute('aria-checked', 'false');
+          item.classList.remove('border-gold', 'text-ivory', 'font-medium');
+          item.classList.add('border-transparent', 'text-ivory/65');
+        });
+
+        btn.setAttribute('aria-checked', 'true');
+        btn.classList.remove('border-transparent', 'text-ivory/65');
+        btn.classList.add('border-gold', 'text-ivory', 'font-medium');
+        clockDescription.textContent = btn.getAttribute('data-clock-desc');
+      });
+    });
+
+    // Theme selection
+    const themeButtons = document.querySelectorAll('.theme-option');
+    themeButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        themeButtons.forEach((item) => {
+          item.setAttribute('aria-checked', 'false');
+          const frame = item.querySelector('.theme-frame');
+          const label = item.querySelector('.theme-label');
+          frame.classList.remove('border-gold');
+          frame.classList.add('border-transparent');
+          label.classList.remove('text-ivory', 'font-medium');
+          label.classList.add('text-ivory/65');
+        });
+
+        btn.setAttribute('aria-checked', 'true');
+        const activeFrame = btn.querySelector('.theme-frame');
+        const activeLabel = btn.querySelector('.theme-label');
+        activeFrame.classList.remove('border-transparent');
+        activeFrame.classList.add('border-gold');
+        activeLabel.classList.remove('text-ivory/65');
+        activeLabel.classList.add('text-ivory', 'font-medium');
+      });
+    });
+  </script>
+</body></html>

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0B0B0D" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <title>Skygambit</title>
+  </head>
+  <body>
+    <canvas id="scene" tabindex="0" role="application" aria-label="Chessboard. Use the arrow keys to move over the squares and Enter to pick a piece or a square. Drag to look around."></canvas>
+    <h1>Skygambit</h1>
+    <p id="status">White to move</p>
+    <div class="bar" id="actions">
+      <button id="undo" disabled>Undo</button>
+      <button id="new">New game</button>
+    </div>
+    <div class="bar" id="views" role="group" aria-label="Camera">
+      <button data-view="board" aria-pressed="true">Board</button>
+      <button data-view="above" aria-pressed="false">Above</button>
+      <button data-view="close" aria-pressed="false">Close</button>
+      <button id="turn" aria-pressed="true">Auto turn</button>
+    </div>
+    <dialog id="promote" aria-labelledby="promote-title">
+      <h2 id="promote-title">Promote to</h2>
+      <div>
+        <button value="q">Queen</button>
+        <button value="r">Rook</button>
+        <button value="b">Bishop</button>
+        <button value="n">Knight</button>
+      </div>
+    </dialog>
+    <p id="spoken" aria-live="polite"></p>
+    <p id="notice" role="alert" hidden></p>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

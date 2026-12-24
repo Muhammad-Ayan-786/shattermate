@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Skygambit</title>
+<!-- Google Fonts: Bodoni Moda -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400;6..96,500&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS v3 -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script data-purpose="tailwind-config">
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            bodoni: ['"Bodoni Moda"', 'Georgia', 'serif'],
+          },
+          colors: {
+            ivory: '#F5F0E6',
+            'antique-gold': '#C6A15B',
+          },
+        },
+      },
+    };
+  </script>
+<style data-purpose="base-layout">
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      background-color: #16181c;
+    }
+  </style>
+<style data-purpose="menu-indicator">
+    /* Thin antique gold line and rotated diamond for the active menu item */
+    .menu-indicator {
+      display: none;
+      align-items: center;
+      margin-left: 28px;
+    }
+
+    .menu-item[aria-current="page"] .menu-indicator {
+      display: inline-flex;
+    }
+
+    .menu-indicator-line {
+      width: 120px;
+      height: 1px;
+      background-color: #C6A15B;
+    }
+
+    .menu-indicator-diamond {
+      width: 5px;
+      height: 5px;
+      background-color: #C6A15B;
+      transform: rotate(45deg);
+      flex-shrink: 0;
+    }
+  </style>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500&amp;display=swap" rel="stylesheet"/></head>
+<body class="font-bodoni text-ivory antialiased select-none">
+<!-- BEGIN: MainMenuScreen -->
+<main class="relative w-full h-screen overflow-hidden">
+<!-- BEGIN: BackgroundScene -->
+<!-- Full-bleed 3D chessboard background -->
+<img alt="Floating ivory marble and obsidian chessboard amidst dark slate-charcoal clouds" class="absolute inset-0 w-full h-screen object-cover object-center pointer-events-none" data-purpose="main-menu-background" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCffhPpG-2N71UPHsjkqb8jCrjrBLCI4CTsH8u0muej3lNXZtyoMUz22NOUPy7UIXttEqzKdJBV6rJONhEVsElVUq-lj7pWpXFqgCrwPy2In6x40KPjzUKP65oQZ5_q15tUbEbIPvyFMdakpmH647wECMXUSE7oOSRMJct5M-ynpUZHQ93If2gHg1qzhFWKTRfuef7LYa2p-BLwxESg06I7ZS9BcFN7L8-j3IfKCfWJm09CABj4M90YbCL8dXSw_Q"/><div aria-hidden="true" class="absolute inset-0 w-full h-screen pointer-events-none" style="background-color: rgba(11, 11, 13, 0.45);"></div>
+<!-- END: BackgroundScene -->
+<!-- BEGIN: GameTitle -->
+<!-- Top-left game title positioned 96px from left and 48px from top -->
+<header class="absolute left-[96px] top-[48px] z-10"><a class="inline-flex items-center gap-3 text-[18px] leading-none text-[#F2EDE4] opacity-80 hover:opacity-100 transition-opacity duration-200" href="#back" style="font-family: 'Hanken Grotesk', sans-serif;"><svg aria-hidden="true" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.25" viewbox="0 0 24 24"><path d="M19 12H5m0 0l6-6m-6 6l6 6" stroke-linecap="round" stroke-linejoin="round"></path></svg><span>Back</span></a></header>
+<!-- END: GameTitle -->
+<!-- BEGIN: PrimaryNavigation -->
+<!-- Vertically centered plain text menu on the left side -->
+<section aria-label="Settings" class="absolute left-[96px] top-1/2 -translate-y-1/2 z-10 w-[640px] p-[48px] rounded-[2px] backdrop-blur-md" style="background-color: rgba(19, 19, 21, 0.72); border: 1px solid rgba(198, 161, 91, 0.35);"><h1 class="font-bodoni text-[56px] leading-none font-normal text-[#F2EDE4] mb-8">Settings</h1><div class="flex flex-col text-[18px] text-[#F2EDE4]" style="font-family: 'Hanken Grotesk', sans-serif;"><div class="flex items-center justify-between py-5" style="border-bottom: 1px solid rgba(198, 161, 91, 0.25);"><span class="text-[#EAE3D2]">Graphics quality</span><div class="flex items-center gap-6"><button class="opacity-60 hover:opacity-100 transition-opacity" type="button">Low</button><button class="opacity-60 hover:opacity-100 transition-opacity" type="button">Medium</button><button class="text-[#F2EDE4] pb-1" style="border-bottom: 1px solid #C6A15B;" type="button">High</button><button class="opacity-60 hover:opacity-100 transition-opacity" type="button">Ultra</button></div></div><div class="flex items-center justify-between py-5" style="border-bottom: 1px solid rgba(198, 161, 91, 0.25);"><span class="text-[#EAE3D2]">Sound</span><div class="flex items-center gap-5"><div class="relative w-44 h-4 flex items-center"><div class="w-full h-[1px]" style="background-color: rgba(198, 161, 91, 0.3);"></div><div class="absolute left-0 h-[1px]" style="width: 80%; background-color: #C6A15B;"></div><div class="absolute w-2.5 h-2.5 -translate-x-1/2 rotate-45" style="left: 80%; background-color: #C6A15B;"></div></div><span class="w-7 text-right text-[#EAE3D2] tabular-nums">80</span></div></div><div class="flex items-center justify-between py-5" style="border-bottom: 1px solid rgba(198, 161, 91, 0.25);"><span class="text-[#EAE3D2]">Music</span><div class="flex items-center gap-5"><div class="relative w-44 h-4 flex items-center"><div class="w-full h-[1px]" style="background-color: rgba(198, 161, 91, 0.3);"></div><div class="absolute left-0 h-[1px]" style="width: 45%; background-color: #C6A15B;"></div><div class="absolute w-2.5 h-2.5 -translate-x-1/2 rotate-45" style="left: 45%; background-color: #C6A15B;"></div></div><span class="w-7 text-right text-[#EAE3D2] tabular-nums">45</span></div></div><div class="flex items-center justify-between pt-5"><span class="text-[#EAE3D2]">Takebacks</span><div class="flex items-center gap-3"><button aria-checked="true" class="relative w-10 h-4 rounded-[1px] transition-colors" role="switch" style="background-color: rgba(198, 161, 91, 0.25); border: 1px solid #C6A15B;" type="button"><span class="block w-3.5 h-2.5 ml-auto mr-0.5" style="background-color: #C6A15B;"></span></button><span class="text-[#EAE3D2]">On</span></div></div></div></section>
+<!-- END: PrimaryNavigation -->
+</main>
+<!-- END: MainMenuScreen -->
+<script data-purpose="menu-selection">
+    // Updates the active menu item and moves the antique gold line indicator
+    const menuItems = document.querySelectorAll('.menu-item');
+
+    menuItems.forEach((item) => {
+      item.addEventListener('click', (event) => {
+        event.preventDefault();
+
+        menuItems.forEach((el) => {
+          el.removeAttribute('aria-current');
+          el.classList.add('opacity-65');
+        });
+
+        item.setAttribute('aria-current', 'page');
+        item.classList.remove('opacity-65');
+      });
+    });
+  </script>
+</body></html>

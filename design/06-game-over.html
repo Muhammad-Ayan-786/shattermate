@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Skygambit — Checkmate</title>
+<!-- Tailwind CSS v3 CDN -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<!-- Google Fonts: Bodoni Moda & Inter -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400;6..96,500&amp;family=Inter:wght@300;400;500&amp;display=swap" rel="stylesheet"/>
+<style data-purpose="typography">
+    .font-display {
+      font-family: 'Bodoni Moda', Georgia, serif;
+    }
+    .font-sans-clean {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+  </style>
+<style data-purpose="button-styles">
+    .btn-rematch {
+      background-color: rgba(16, 18, 22, 0.55);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid #C6A15B;
+      border-radius: 2px;
+      color: #F5F0E6;
+      transition: background-color 0.25s ease, border-color 0.25s ease, transform 0.2s ease;
+    }
+    .btn-rematch:hover {
+      background-color: rgba(24, 27, 33, 0.75);
+      border-color: #D8B878;
+    }
+    .btn-rematch:active {
+      transform: translateY(1px);
+    }
+
+    .btn-replay {
+      color: #F5F0E6;
+      border-bottom: 1px solid #C6A15B;
+      padding-bottom: 2px;
+      transition: color 0.25s ease, border-color 0.25s ease;
+    }
+    .btn-replay:hover {
+      color: #FFFFFF;
+      border-bottom-color: #D8B878;
+    }
+  </style>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;500&amp;display=swap" rel="stylesheet"/></head>
+<body class="m-0 p-0 w-screen h-screen overflow-hidden bg-[#101216] select-none">
+<!-- BEGIN: EndScreenViewport -->
+<main class="relative w-screen h-screen overflow-hidden" data-purpose="game-over-screen">
+<!-- BEGIN: BackgroundScene -->
+<!-- Full-bleed 3D chessboard render covering the entire viewport -->
+<img alt="Toppled obsidian king and standing ivory rook on a floating marble chessboard at dusk" class="absolute inset-0 w-full h-full object-cover object-center pointer-events-none" data-purpose="background-render" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBa3hstH0TSKG73CYkLInF8nxSORUCjrnQ2rs153sEpnODr7AYjhfNxDvUzv8M8B1ZOZ0DRXEos_s6SQXZNPNhDRZZf4G1JSdqSQHl38vtoa3OcBdFUISsjgKI-6BaK5GYetYKL7g-ZAD1TY4jbNSI_1aJuXZiQY2rXCBBMB1ZJfjEZV8nONJsJ2QVuUojA9eQpoF3Ykywlw3vbWpg6ckVTAKHcuDhhtqUWugasqbTGagheG8iWzb735piB_J0VrQ"/>
+<!-- END: BackgroundScene -->
+<!-- BEGIN: ForegroundOverlay -->
+<!-- Centered horizontally in the upper half of the screen -->
+<div class="relative z-10 w-full h-1/2 flex flex-col items-center justify-center px-6 text-center" data-purpose="end-screen-content">
+<!-- Primary outcome heading -->
+<h1 class="font-display text-[128px] leading-none font-normal tracking-tight text-[#F5F0E6] m-0" data-purpose="outcome-title">
+        Checkmate
+      </h1>
+<!-- Quiet match summary line -->
+<p class="font-sans-clean text-[20px] font-light tracking-wide text-[#E5DFD3] mt-4 mb-0" data-purpose="outcome-subtitle">
+        White wins in 17 moves
+      </p>
+<!-- Action buttons side by side with 32px gap -->
+<div class="flex items-center justify-center gap-[32px] mt-10" data-purpose="action-buttons">
+<button class="btn-rematch font-sans-clean text-[15px] font-normal tracking-wider px-10 py-3 cursor-pointer" data-purpose="rematch-button" style="font-family: 'Hanken Grotesk', sans-serif; font-size: 16px;" type="button">
+          Rematch
+        </button>
+<button class="btn-replay font-sans-clean text-[15px] font-normal tracking-wider bg-transparent cursor-pointer" data-purpose="replay-button" style="font-family: 'Hanken Grotesk', sans-serif; font-size: 16px; border-bottom: 1px solid #C6A15B; padding-bottom: 2px;" type="button">
+          Replay
+        </button>
+</div>
+</div>
+<!-- END: ForegroundOverlay -->
+</main>
+<!-- END: EndScreenViewport -->
+</body></html>

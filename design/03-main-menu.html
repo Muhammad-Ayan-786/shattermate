@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Skygambit</title>
+<!-- Google Fonts: Bodoni Moda -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400;6..96,500&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS v3 -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script data-purpose="tailwind-config">
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            bodoni: ['"Bodoni Moda"', 'Georgia', 'serif'],
+          },
+          colors: {
+            ivory: '#F5F0E6',
+            'antique-gold': '#C6A15B',
+          },
+        },
+      },
+    };
+  </script>
+<style data-purpose="base-layout">
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      background-color: #16181c;
+    }
+  </style>
+<style data-purpose="menu-indicator">
+    /* Thin antique gold line and rotated diamond for the active menu item */
+    .menu-indicator {
+      display: none;
+      align-items: center;
+      margin-left: 28px;
+    }
+
+    .menu-item[aria-current="page"] .menu-indicator {
+      display: inline-flex;
+    }
+
+    .menu-indicator-line {
+      width: 120px;
+      height: 1px;
+      background-color: #C6A15B;
+    }
+
+    .menu-indicator-diamond {
+      width: 5px;
+      height: 5px;
+      background-color: #C6A15B;
+      transform: rotate(45deg);
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body class="font-bodoni text-ivory antialiased select-none">
+<!-- BEGIN: MainMenuScreen -->
+<main class="relative w-full h-screen overflow-hidden">
+<!-- BEGIN: BackgroundScene -->
+<!-- Full-bleed 3D chessboard background -->
+<img alt="Floating ivory marble and obsidian chessboard amidst dark slate-charcoal clouds" class="absolute inset-0 w-full h-screen object-cover object-center pointer-events-none" data-purpose="main-menu-background" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCffhPpG-2N71UPHsjkqb8jCrjrBLCI4CTsH8u0muej3lNXZtyoMUz22NOUPy7UIXttEqzKdJBV6rJONhEVsElVUq-lj7pWpXFqgCrwPy2In6x40KPjzUKP65oQZ5_q15tUbEbIPvyFMdakpmH647wECMXUSE7oOSRMJct5M-ynpUZHQ93If2gHg1qzhFWKTRfuef7LYa2p-BLwxESg06I7ZS9BcFN7L8-j3IfKCfWJm09CABj4M90YbCL8dXSw_Q"/>
+<!-- END: BackgroundScene -->
+<!-- BEGIN: GameTitle -->
+<!-- Top-left game title positioned 96px from left and 48px from top -->
+<header class="absolute left-[96px] top-[48px] z-10">
+<h1 class="text-[32px] leading-none font-normal tracking-wide text-ivory">
+        Skygambit
+      </h1>
+</header>
+<!-- END: GameTitle -->
+<!-- BEGIN: PrimaryNavigation -->
+<!-- Vertically centered plain text menu on the left side -->
+<nav aria-label="Main Menu" class="absolute left-[96px] top-1/2 -translate-y-1/2 z-10" data-purpose="main-menu-navigation">
+<ul class="flex flex-col gap-6" id="main-menu-list">
+<li>
+<a aria-current="page" class="menu-item inline-flex items-center text-[48px] leading-[1.2] font-normal text-ivory transition-opacity duration-200 hover:opacity-100" href="#play-computer">
+<span>Play Computer</span>
+<span aria-hidden="true" class="menu-indicator">
+<span class="menu-indicator-line"></span>
+<span class="menu-indicator-diamond"></span>
+</span>
+</a>
+</li>
+<li>
+<a class="menu-item inline-flex items-center text-[48px] leading-[1.2] font-normal text-ivory opacity-65 transition-opacity duration-200 hover:opacity-100" href="#two-players">
+<span>Two Players</span>
+<span aria-hidden="true" class="menu-indicator">
+<span class="menu-indicator-line"></span>
+<span class="menu-indicator-diamond"></span>
+</span>
+</a>
+</li>
+<li>
+<a class="menu-item inline-flex items-center text-[48px] leading-[1.2] font-normal text-ivory opacity-65 transition-opacity duration-200 hover:opacity-100" href="#daily-puzzle">
+<span>Daily Puzzle</span>
+<span aria-hidden="true" class="menu-indicator">
+<span class="menu-indicator-line"></span>
+<span class="menu-indicator-diamond"></span>
+</span>
+</a>
+</li>
+<li>
+<a class="menu-item inline-flex items-center text-[48px] leading-[1.2] font-normal text-ivory opacity-65 transition-opacity duration-200 hover:opacity-100" href="#history">
+<span>History</span>
+<span aria-hidden="true" class="menu-indicator">
+<span class="menu-indicator-line"></span>
+<span class="menu-indicator-diamond"></span>
+</span>
+</a>
+</li>
+<li>
+<a class="menu-item inline-flex items-center text-[48px] leading-[1.2] font-normal text-ivory opacity-65 transition-opacity duration-200 hover:opacity-100" href="#settings">
+<span>Settings</span>
+<span aria-hidden="true" class="menu-indicator">
+<span class="menu-indicator-line"></span>
+<span class="menu-indicator-diamond"></span>
+</span>
+</a>
+</li>
+</ul>
+</nav>
+<!-- END: PrimaryNavigation -->
+</main>
+<!-- END: MainMenuScreen -->
+<script data-purpose="menu-selection">
+    // Updates the active menu item and moves the antique gold line indicator
+    const menuItems = document.querySelectorAll('.menu-item');
+
+    menuItems.forEach((item) => {
+      item.addEventListener('click', (event) => {
+        event.preventDefault();
+
+        menuItems.forEach((el) => {
+          el.removeAttribute('aria-current');
+          el.classList.add('opacity-65');
+        });
+
+        item.setAttribute('aria-current', 'page');
+        item.classList.remove('opacity-65');
+      });
+    });
+  </script>
+</body></html>

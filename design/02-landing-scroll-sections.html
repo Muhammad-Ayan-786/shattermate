@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Skygambit</title>
+<!-- Google Font: Bodoni Moda -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400;6..96,500;6..96,600&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS v3 -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<!-- BEGIN: TypographyStyles -->
+<style data-purpose="typography">
+    body {
+      font-family: 'Bodoni Moda', Georgia, serif;
+      background-color: #0e0f12;
+      color: #EFECE6;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+  </style>
+<!-- END: TypographyStyles -->
+<!-- BEGIN: SliceTransitionStyles -->
+<style data-purpose="arena-slices">
+    .arena-slice {
+      flex: 1 1 0%;
+      transition: flex 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .arena-slice:hover {
+      flex: 1.6 1 0%;
+    }
+
+    .arena-slice-divider {
+      border-right: 1px solid #C6A15B;
+    }
+  </style>
+<!-- END: SliceTransitionStyles -->
+<!-- BEGIN: ButtonStyles -->
+<style data-purpose="smoked-glass-button">
+    .play-now-btn {
+      background-color: rgba(14, 15, 18, 0.55);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid #C6A15B;
+      border-radius: 2px;
+      color: #EFECE6;
+      transition: background-color 0.3s ease, border-color 0.3s ease, transform 0.3s ease;
+    }
+
+    .play-now-btn:hover {
+      background-color: rgba(14, 15, 18, 0.78);
+      transform: translateY(-1px);
+    }
+  </style>
+<!-- END: ButtonStyles -->
+</head>
+<body class="antialiased selection:bg-[#C6A15B]/30 selection:text-[#EFECE6]">
+<!-- BEGIN: MainContent -->
+<main class="w-full">
+<!-- BEGIN: CaptureShattersSection -->
+<section class="relative w-full h-screen overflow-hidden" data-purpose="capture-shatters-section">
+<!-- Full-bleed background image of obsidian rook shattering ivory crystal rook -->
+<img alt="Obsidian rook striking an ivory crystal rook, shattering it into shards" class="absolute inset-0 w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAoiS6_vmDnObYSkqzzo2tCWK8msYR7bNzzmEHL9KVtWXs4kV5uYKewHpVAmOyMzXO3vajxOnsMfaxRHevIBLBBLlNwu5yOkkRe5hpuvQSyjwfGDzNXjBRHShr5GtNdhsMGQQVAKYmrrayLQnjQE8LrQEwyXE9p5qkfvY3Qql90x8XIvH20p9-utJs7Cg7B8n8HgP7mKEI-5esgK7oofBS9ysEijZfXlExk2d_NxjLog_SmJjocYgXRUG8GuSIgHQ"/>
+<!-- Subtle bottom-left vignette for text legibility -->
+<div aria-hidden="true" class="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent pointer-events-none"></div>
+<!-- Lower-left headline -->
+<div class="relative z-10 h-full flex items-end p-8 sm:p-14 lg:p-20">
+<h2 class="text-4xl sm:text-6xl lg:text-[72px] leading-none font-normal tracking-tight text-[#EFECE6]">
+          Every capture shatters.
+        </h2>
+</div>
+</section>
+<!-- END: CaptureShattersSection -->
+<!-- BEGIN: ArenaSlicesSection -->
+<section class="relative w-full h-screen flex flex-row overflow-hidden" data-purpose="arena-slices-section">
+<!-- Slice 1: Dusk (Selected state with antique gold underline) -->
+<div class="arena-slice arena-slice-divider relative h-full overflow-hidden group cursor-pointer" data-purpose="arena-slice-dusk">
+<img alt="Dusk chessboard floating in volumetric clouds" class="absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBpnH_2_PqBIFNsW1E1Lfr5030tSKPWi0YagYsBQimZF5lydS_LJVBXIgzAW9qqhbFx1PmuwQ5lUxZWs23adgEAQaGlWpIDzNf6LTxh6FuZT1r_BNSkEydKRgOeJIfWRLyjQEGMs_AqAKvIGIi2ajQjj3edvs4Z4cv625b8BPTgOeYqNcgHYoSrn2CroPMR7auuU9kaQOYFWKUm3H7fHygnigdZ3lgV0qXauAwDYBMUWX_ngR4DYJGB6rMBMllWFg" style="object-position: 50% center;"/>
+<div aria-hidden="true" class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none"></div>
+<div class="relative z-10 h-full flex items-end justify-center pb-10 sm:pb-14">
+<span class="text-xl sm:text-2xl lg:text-3xl tracking-wide text-[#EFECE6] border-b border-[#C6A15B] pb-1.5">
+            Dusk
+          </span>
+</div>
+</div>
+<!-- Slice 2: Night -->
+<div class="arena-slice arena-slice-divider relative h-full overflow-hidden group cursor-pointer" data-purpose="arena-slice-night">
+<img alt="Night chessboard floating beneath crisp stars and silver moon" class="absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDGiD6nNRpn1CxgVwFVyjviPyO57mrz7D5ENzKbJH-KFEiIOYNA6VcGf64u_lwbqr_jDKxsmgR_ddIiTJXvJ9BTRdTK9iyHfJ7nCzVrHVvvLsqTVBQnVA33YSPI_o0p_almXiWkipSvFJPNvN57qmsadT43tJQ76CJGiKX9kvZgDc08SS4tGAxW49DwVExDLwpeUQdsVJ1vLt4vFL9olTVfdQ-mDds5OHd5Cw2pRK7G0X3Gs3Hg1Gt-1moiLuapcg"/>
+<div aria-hidden="true" class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none"></div>
+<div class="relative z-10 h-full flex items-end justify-center pb-10 sm:pb-14">
+<span class="text-xl sm:text-2xl lg:text-3xl tracking-wide text-[#EFECE6] pb-1.5">
+            Night
+          </span>
+</div>
+</div>
+<!-- Slice 3: Aurora -->
+<div class="arena-slice arena-slice-divider relative h-full overflow-hidden group cursor-pointer" data-purpose="arena-slice-aurora">
+<img alt="Aurora chessboard floating beneath muted sage and jade-green aurora" class="absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105" src="https://lh3.googleusercontent.com/aida-public/AB6AXuC5OL1Dg6OjH_4Va8M-UUJN-lyWzc_fM9SyRhan-XrZZ16jQYTxV0tVN1EhZXLbiRGQYtdckl4F6bVfbyb6BTiDlVpyhxfGyC0h1XYYGWBd_HvmxntB4V_k76GOVHHU7cdtFH9uYMeSpHSd4ugcHoFRScCDwhKg4Dp-S4myNf3mTBMfL3A_hEoEa8jIjGiYCyTS5VARNpChS-1-KxXCbYNwnG_ZE5t6JZr-qeoDEetdTd7Cs6SI9pSUs-OGSGabGw"/>
+<div aria-hidden="true" class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none"></div>
+<div class="relative z-10 h-full flex items-end justify-center pb-10 sm:pb-14">
+<span class="text-xl sm:text-2xl lg:text-3xl tracking-wide text-[#EFECE6] pb-1.5">
+            Aurora
+          </span>
+</div>
+</div>
+<!-- Slice 4: Marble Hall -->
+<div class="arena-slice relative h-full overflow-hidden group cursor-pointer" data-purpose="arena-slice-marble-hall">
+<img alt="Marble Hall chessboard inside a grand ivory marble colonnade" class="absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBgRJn_B_lR1Bva-vux5SbxSmYB8bqluDLaVsWz-RppEq6Qfupj0hG9PsILbBl2ZFmJUUxXaFXNjPc1zjuXPxazZAtXBITk2AubVMaAWvKbziabLgvnpHDqKZJxi9-AuHk0OD_LPF6XbhDAtxOnbo4ghNcRlterpSclfx5I3FekpVyqL81HV3EB46YnlC-RyeW0gh-UBVp-6y5rsLs4ZzNEhYpyj-OMw6QEaZIaiqJav4lBJLn1AGUEZkQH23Fa_g"/>
+<div aria-hidden="true" class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none"></div>
+<div class="relative z-10 h-full flex items-end justify-center pb-10 sm:pb-14">
+<span class="text-xl sm:text-2xl lg:text-3xl tracking-wide text-[#EFECE6] pb-1.5">
+            Marble Hall
+          </span>
+</div>
+</div>
+</section>
+<!-- END: ArenaSlicesSection -->
+<!-- BEGIN: YourMoveSection -->
+<section class="relative w-full h-screen overflow-hidden" data-purpose="your-move-section">
+<!-- Full-bleed background image of solitary floating chessboard in dark clouds -->
+<img alt="Solitary floating chessboard in an endless sea of dark clouds at dusk" class="absolute inset-0 w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCLLv5nSOZckNfVgs7kYCHSUKJG7tbuTz1TaIS19TC1XU-VZz2Sjq4mEQZCxFwoQg4W4baGTMH-s0tQP6HCDnEkq3uSCZLMuAB4kYb-Bfe1TetyezbvK7itF-4BdgqrvGy12UmeZXVg-hGVyrt3XV-brzjkMZs1BoEakkFwmRE-cn0WjNXLi6jyjM-1YGwImstqseJMONwWEa-DBD4tP2gVdJXqD7HZBlxVl6lHSktAk7jC9-mh2aNp5s1rhNBUpQ"/>
+<!-- Subtle radial vignette for centered focal contrast -->
+<!-- Centered headline and Play Now CTA -->
+<div class="relative z-10 h-full flex flex-col items-center text-center px-6" style="justify-content: flex-start; padding-top: 12vh;">
+<h2 class="text-5xl sm:text-7xl lg:text-[96px] leading-none font-normal tracking-tight text-[#EFECE6] mb-8 sm:mb-10">
+          Your move.
+        </h2>
+<button class="play-now-btn px-10 py-3.5 text-lg sm:text-xl tracking-wider uppercase cursor-pointer" data-purpose="play-now-cta" style="font-family: 'Hanken Grotesk', sans-serif; font-size: 16px; text-transform: none; letter-spacing: normal;" type="button">
+          Play Now
+        </button>
+</div>
+</section>
+<!-- END: YourMoveSection -->
+</main>
+<!-- END: MainContent -->
+</body></html>

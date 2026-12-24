@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Skygambit</title>
+<!-- Google Fonts: Bodoni Moda Regular (400) -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS v3 CDN -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<style data-purpose="viewport-reset">
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background-color: #0c0d10;
+    }
+  </style>
+<style data-purpose="title-typography">
+    .skygambit-title {
+      font-family: 'Bodoni Moda', serif;
+      font-weight: 400;
+      font-size: 160px;
+      line-height: 1;
+      color: #EDE6D6;
+    }
+  </style>
+<style data-purpose="play-button">
+    .play-now-btn {
+      border: 1px solid #C6A15B;
+      background-color: rgba(12, 13, 16, 0.55);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: #EDE6D6;
+      border-radius: 2px;
+      transition: background-color 0.25s ease, border-color 0.25s ease;
+    }
+
+    .play-now-btn:hover {
+      background-color: rgba(12, 13, 16, 0.75);
+      border-color: #d8b878;
+    }
+  </style>
+</head>
+<body>
+<!-- BEGIN: TitleScreen -->
+<main class="relative w-screen h-screen overflow-hidden select-none" data-purpose="title-screen">
+<!-- Full-bleed background render of the floating chessboard at dusk -->
+<img alt="Skygambit floating chessboard in dusk clouds" class="absolute inset-0 w-screen h-screen object-cover object-center pointer-events-none" data-purpose="background-scene" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBpnH_2_PqBIFNsW1E1Lfr5030tSKPWi0YagYsBQimZF5lydS_LJVBXIgzAW9qqhbFx1PmuwQ5lUxZWs23adgEAQaGlWpIDzNf6LTxh6FuZT1r_BNSkEydKRgOeJIfWRLyjQEGMs_AqAKvIGIi2ajQjj3edvs4Z4cv625b8BPTgOeYqNcgHYoSrn2CroPMR7auuU9kaQOYFWKUm3H7fHygnigdZ3lgV0qXauAwDYBMUWX_ngR4DYJGB6rMBMllWFg"/>
+<!-- Foreground overlay containing only the title and primary action button -->
+<div class="relative z-10 w-full h-full flex flex-col items-center justify-between pt-[8vh] pb-[7vh]">
+<!-- Game title centred horizontally in the upper sky -->
+<h1 class="skygambit-title text-center" data-purpose="game-title">
+        Skygambit
+      </h1>
+<!-- Primary action button centred near the bottom over the dark cloud -->
+<button class="play-now-btn px-14 py-4 text-sm tracking-[0.25em] uppercase font-normal cursor-pointer" data-purpose="play-now-button" type="button">
+        Play Now
+      </button>
+</div>
+</main>
+<!-- END: TitleScreen -->
+</body></html>

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>Skygambit</title>
+<!-- Tailwind CSS v3 CDN -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<!-- Google Fonts: Bodoni Moda -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400;6..96,500&amp;display=swap" rel="stylesheet"/>
+<style data-purpose="typography">
+    .font-bodoni {
+      font-family: 'Bodoni Moda', Georgia, serif;
+    }
+  </style>
+<style data-purpose="layout-constraints">
+    html,
+    body {
+      height: 100vh;
+      width: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background-color: #121417;
+      -webkit-font-smoothing: antialiased;
+    }
+  </style>
+</head>
+<body class="h-screen w-full overflow-hidden select-none">
+<!-- BEGIN: MainTitleScreen -->
+<main class="relative h-screen w-full overflow-hidden flex flex-col justify-between" data-purpose="title-screen-container">
+<!-- BEGIN: BackgroundArtwork -->
+<!-- Full-bleed 3D floating chessboard artwork -->
+<img alt="Floating ivory marble and obsidian chessboard above dark dusk clouds" class="absolute inset-0 w-full h-full object-cover object-center pointer-events-none" data-purpose="background-image" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBmvlir6rYRZkAt5MRkz3yzOgZ0HSfaWLSStk1JjNXjwVlSRpZ8JVp_-s7S_TwSufSD-_iSSLbHEyRSiH5Qwg673Ba2pJLz9SA2xl8Xj6W3coPx8EnFcEJw4c52s9a8Yezl2xj3Xyw__L5KHtTR2JBEHMAyqHspGTIQRG_KrXRC7vLmDtdi0l6ErW3KolqoRayMuC5nqaVQOJeHtq-t-d2RMF3MF0mfH_2rYlMFW5_GJcAGgylfzDYyKxNZQ8pZvw"/>
+<!-- END: BackgroundArtwork -->
+<!-- BEGIN: TitleHeader -->
+<!-- Game title centered at the top with generous top padding -->
+<header class="relative z-10 w-full pt-16 px-7 text-center" data-purpose="game-title-header">
+<h1 class="font-bodoni text-[48px] font-normal leading-none tracking-[0.02em] text-[#F5F0E6]">
+        Skygambit
+      </h1>
+</header>
+<!-- END: TitleHeader -->
+<!-- BEGIN: MainMenuNavigation -->
+<!-- Plain vertical text menu in the lower half of the screen -->
+<nav aria-label="Main Menu" class="relative z-10 w-full px-[28px] pb-14" data-purpose="main-menu">
+<ul class="flex flex-col">
+<!-- Selected menu item with antique gold rule and diamond -->
+<li class="min-h-[52px] flex items-center">
+<a aria-current="page" class="w-full flex items-center gap-4 font-bodoni text-[30px] font-normal leading-tight text-[#F5F0E6] focus:outline-none" data-purpose="menu-item-selected" href="#play-computer">
+<span class="shrink-0">Play Computer</span>
+<!-- Thin antique gold horizontal line extending to the right edge -->
+<span aria-hidden="true" class="flex-1 flex items-center">
+<span class="w-full h-[1px] bg-[#C6A15B]"></span>
+<span class="w-[6px] h-[6px] bg-[#C6A15B] rotate-45 shrink-0"></span>
+</span>
+</a>
+</li>
+<!-- Unselected menu items at 65% ivory opacity -->
+<li class="min-h-[52px] flex items-center">
+<a class="w-full font-bodoni text-[30px] font-normal leading-tight text-[#F5F0E6]/65 hover:text-[#F5F0E6] transition-colors focus:outline-none" data-purpose="menu-item" href="#two-players">
+            Two Players
+          </a>
+</li>
+<li class="min-h-[52px] flex items-center">
+<a class="w-full font-bodoni text-[30px] font-normal leading-tight text-[#F5F0E6]/65 hover:text-[#F5F0E6] transition-colors focus:outline-none" data-purpose="menu-item" href="#daily-puzzle">
+            Daily Puzzle
+          </a>
+</li>
+<li class="min-h-[52px] flex items-center">
+<a class="w-full font-bodoni text-[30px] font-normal leading-tight text-[#F5F0E6]/65 hover:text-[#F5F0E6] transition-colors focus:outline-none" data-purpose="menu-item" href="#history">
+            History
+          </a>
+</li>
+<li class="min-h-[52px] flex items-center">
+<a class="w-full font-bodoni text-[30px] font-normal leading-tight text-[#F5F0E6]/65 hover:text-[#F5F0E6] transition-colors focus:outline-none" data-purpose="menu-item" href="#settings">
+            Settings
+          </a>
+</li>
+</ul>
+</nav>
+<!-- END: MainMenuNavigation -->
+</main>
+<!-- END: MainTitleScreen -->
+</body></html>
