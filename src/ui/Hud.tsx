@@ -21,16 +21,23 @@ export function Hud({ onMenu }: { onMenu: () => void }) {
       <Player side={near} near className="tall:bottom-[calc(max(.5rem,env(safe-area-inset-bottom))+6.4rem)] wide:bottom-8 short:bottom-3" />
       <Check />
       <Moves />
-      <div role="group" aria-label="Game controls" className="pointer-events-auto absolute flex tall:inset-x-6 tall:bottom-[max(.5rem,env(safe-area-inset-bottom))] tall:justify-around wide:top-6 wide:right-8 wide:gap-1 short:top-1 short:right-4">
-        <TakeBack />
-        <Panel name="Camera" icon={CameraIcon}><CameraPanel /></Panel>
-        <Panel name="Sound" icon={SoundIcon}>
-          <div className="flex items-center gap-4"><span className="w-14">Effects</span><EffectsSlider /></div>
-          <div className="flex items-center gap-4"><span className="w-14">Music</span><MusicSlider /></div>
-          <div className="mt-2 border-t border-gold/25 pt-2"><MusicButton /><TrackChoice className="flex-col" /></div>
-        </Panel>
-        <button type="button" aria-label="Menu" title="Menu" onClick={onMenu} className={BUTTON}><MenuIcon /></button>
-      </div>
+      <Controls home="seat" swing onMenu={onMenu}><TakeBack /></Controls>
+    </div>
+  )
+}
+
+/* The small buttons in the corner. `home` is the view the camera goes back to. */
+export function Controls({ home, swing = false, free = false, onMenu, children }: { home: ViewName; swing?: boolean; free?: boolean; onMenu?: () => void; children?: ReactNode }) {
+  return (
+    <div role="group" aria-label="Controls" className="pointer-events-auto absolute flex tall:inset-x-6 tall:bottom-[max(.5rem,env(safe-area-inset-bottom))] tall:justify-around wide:top-6 wide:right-8 wide:gap-1 short:top-1 short:right-4">
+      {children}
+      <Panel name="Camera" icon={CameraIcon}><CameraPanel home={home} swing={swing} free={free} /></Panel>
+      <Panel name="Sound" icon={SoundIcon}>
+        <div className="flex items-center gap-4"><span className="w-14">Effects</span><EffectsSlider /></div>
+        <div className="flex items-center gap-4"><span className="w-14">Music</span><MusicSlider /></div>
+        <div className="mt-2 border-t border-gold/25 pt-2"><MusicButton /><TrackChoice className="flex-col" /></div>
+      </Panel>
+      {onMenu && <button type="button" aria-label="Menu" title="Menu" onClick={onMenu} className={BUTTON}><MenuIcon /></button>}
     </div>
   )
 }
@@ -101,22 +108,11 @@ function rows(moves: readonly PlayedMove[]) {
   return all
 }
 function Moves() {
-  const moves = usePlay((s) => s.state.moves), list = rows(moves), end = useRef<HTMLOListElement>(null)
-  useEffect(() => { end.current!.scrollTop = end.current!.scrollHeight }, [moves])
-  const last = list.length - 1, latest = moves.at(-1)?.by
+  const moves = usePlay((s) => s.state.moves), list = rows(moves), last = list.length - 1, latest = moves.at(-1)?.by
   const tone = (row: number, side: Side) => (row === last && side === latest ? 'text-gold' : '')
   return (
     <>
-      <ol
-        ref={end} aria-label="Moves" tabIndex={0}
-        className={`smoked pointer-events-auto absolute top-24 right-8 max-h-[min(24rem,calc(100dvh-14rem))] w-48 overflow-y-auto px-4 py-3 text-[15px] tabular-nums [scrollbar-width:thin] tall:hidden short:top-14 short:right-4 short:max-h-[calc(100dvh-4.5rem)] short:w-40 short:px-3 short:py-2 ${list.length ? '' : 'invisible'}`}
-      >
-        {list.map(({ white, black }, i) => (
-          <li key={i} className="grid grid-cols-[1.9rem_1fr_1fr] leading-7">
-            <span className="text-ivory/60">{i + 1}.</span><span className={tone(i, 'w')}>{white}</span><span className={tone(i, 'b')}>{black}</span>
-          </li>
-        ))}
-      </ol>
+      <MoveList moves={moves} at={moves.length} />
       <p aria-hidden className="absolute inset-x-6 bottom-[calc(max(.5rem,env(safe-area-inset-bottom))+3.4rem)] flex h-10 items-center justify-center gap-4 overflow-hidden border-y border-gold/50 text-sm whitespace-nowrap tabular-nums wide:hidden">
         {list.slice(-3).map(({ white, black }, i, { length }) => {
           const row = last - (length - 1 - i)
@@ -124,6 +120,30 @@ function Moves() {
         })}
       </p>
     </>
+  )
+}
+
+/* The moves in two columns, for wide screens. The one that led to position `at` is gold. With `pick` each can be pressed. */
+export function MoveList({ moves, at, pick }: { moves: readonly PlayedMove[]; at: number; pick?: (at: number) => void }) {
+  const list = rows(moves), box = useRef<HTMLOListElement>(null), black = moves[0]?.by === 'b' ? 1 : 0
+  useEffect(() => {
+    const row = box.current!.children[Math.max(0, Math.ceil((at + black) / 2) - 1)] as HTMLElement | undefined
+    if (row) box.current!.scrollTop = row.offsetTop - box.current!.clientHeight / 2
+  }, [at, moves, black])
+  const cell = (san: string | undefined, ply: number) => {
+    const tone = ply === at ? 'text-gold' : ''
+    if (!san || !pick || san === '…') return <span className={tone}>{san}</span>
+    return <button type="button" onClick={() => pick(ply)} aria-current={ply === at || undefined} className={`text-left transition-colors hover:text-gold ${tone}`}>{san}</button>
+  }
+  return (
+    <ol
+      ref={box} aria-label="Moves" tabIndex={0}
+      className={`smoked pointer-events-auto absolute top-24 right-8 max-h-[min(24rem,calc(100dvh-14rem))] w-48 overflow-y-auto px-4 py-3 text-[15px] tabular-nums [scrollbar-width:thin] tall:hidden short:top-14 short:right-4 short:max-h-[calc(100dvh-4.5rem)] short:w-40 short:px-3 short:py-2 ${list.length ? '' : 'invisible'}`}
+    >
+      {list.map(({ white, black: reply }, i) => (
+        <li key={i} className="grid grid-cols-[1.9rem_1fr_1fr] leading-7"><span className="text-ivory/60">{i + 1}.</span>{cell(white, i * 2 + 1 - black)}{cell(reply, i * 2 + 2 - black)}</li>
+      ))}
+    </ol>
   )
 }
 
@@ -140,16 +160,17 @@ function Panel({ name, icon: Icon, children }: { name: string; icon: ComponentTy
   )
 }
 
-const VIEWS: [ViewName, string][] = [['seat', 'Reset view'], ['above', 'From above'], ['low', 'Low angle'], ['close', 'Close up']]
-function CameraPanel() {
+const VIEWS: [ViewName, string][] = [['above', 'From above'], ['low', 'Low angle'], ['close', 'Close up']]
+function CameraPanel({ home, swing: swings, free }: { home: ViewName; swing: boolean; free: boolean }) {
   const show = useView((s) => s.show), { swing, dim, set } = useSettings()
   return (
     <>
-      {VIEWS.map(([view, text]) => <button key={view} type="button" onClick={() => show(view)} className="block min-h-11 w-full text-left text-ivory/80 transition-colors hover:text-ivory">{text}</button>)}
-      <div className="mt-2 border-t border-gold/25 pt-2">
+      {([[home, 'Reset view'], ...VIEWS] as typeof VIEWS).map(([view, text]) => <button key={view} type="button" onClick={() => show(view)} className="block min-h-11 w-full text-left text-ivory/80 transition-colors hover:text-ivory">{text}</button>)}
+      {free && <p className="mt-2 border-t border-gold/25 pt-3 pb-1 text-sm leading-relaxed text-ivory/75"><span className="pointer-coarse:hidden">Drag to look round, scroll to come closer. Fly with W A S D, and E and Q for up and down.</span><span className="hidden pointer-coarse:inline">Drag to look round. Use two fingers to come closer or to fly along.</span></p>}
+      {swings && <div className="mt-2 border-t border-gold/25 pt-2">
         <div className="flex items-center justify-between">Camera swing<Switch label="Camera swing" on={swing} change={(on) => set({ swing: on })} /></div>
         <div className="flex items-center justify-between">Dim between turns<Switch label="Dim between turns" on={dim} disabled={!swing} change={(on) => set({ dim: on })} /></div>
-      </div>
+      </div>}
     </>
   )
 }

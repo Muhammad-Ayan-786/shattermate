@@ -19,6 +19,7 @@ Cinematic 3D chess for the browser. Requirements, folders, versions and phases a
 - `state` also changes when the clocks stop or start. To notice a move or a new game, compare `state.moves`, not `state`.
 - The layer over the board lets clicks through (`pointer-events-none`). Anything pressable in it needs `pointer-events-auto`.
 - Who plays each side is `state.seats`. The computer is a seat that offers a `MoveMessage`, like any other player; it never moves pieces itself.
+- Replays and puzzles borrow the board: `mode` in the game store says whose position is shown. `leave()` gives it back. Only `mode === 'game'` is saved, clocked or answered by the computer.
 - Panels are centred with the CSS `translate` property, so animations on them use `transform`.
 - Share geometry and materials. No allocations inside the frame loop.
 - Render passes run in `src/scene/passes.ts`: clouds, board reflection, far glass walls, then the scene without glass. The glass bends light using the last two.
@@ -52,6 +53,7 @@ Cinematic 3D chess for the browser. Requirements, folders, versions and phases a
 - `/play/game` takes `?view=seat|low|close|above`, `&side=b` `&theme=dusk|night|aurora|hall` and `&quality=low|medium|high`, for quick comparisons. The theme and quality are remembered.
 - `python tools/build_pieces.py` rebuilds the piece shapes, `python tools/build_board.py` the frame and stone textures, `python tools/build_noise.py` the cloud texture. All need numpy and scipy; the first two also need scikit-image, manifold3d and Pillow.
 - `python tools/build_shards.py` cuts the pieces into the chunks they break into (`shards.glb`). Rerun it whenever a piece's shape changes, the knight included.
+- `node tools/build_puzzles.mjs` picks the daily puzzles again from Lichess (`src/data/puzzles.json`). It reads 9 MB from the internet. `/puzzle?ahead=3` shows the puzzle of three days on, on the dev server only.
 - `python tools/build_icons.py` traces the small piece icons (`src/ui/outlines.ts`). Rerun it after the same changes.
 
 ## Progress
@@ -63,7 +65,7 @@ Cinematic 3D chess for the browser. Requirements, folders, versions and phases a
 - [x] Phase 4: menu, HUD, clocks, settings, autosave, approved 24 December 2026
 - [x] Phase 5: computer opponent, approved 25 December 2026
 - [x] Phase 6: Night, Aurora, Marble Hall, approved 25 December 2026
-- [ ] Phase 7: history, replay, analysis, daily puzzle, in progress
-- [ ] Phase 8: landing page
+- [x] Phase 7: history, replay, analysis, daily puzzle, approved 25 December 2026
+- [ ] Phase 8: landing page, in progress
 - [ ] Phase 9: phones, quality, tests, speed, release
 - [ ] Phase 10: opening, two kings clash (the user's idea, after everything else)

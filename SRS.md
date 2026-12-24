@@ -74,10 +74,12 @@ One 3D scene stays mounted behind every page, so moving between pages is a camer
 
 ### 3.5 Saves
 - Autosave after every move, on this device only. A refresh returns to the same position, clocks included. The clocks stand still while the page is closed, hidden or behind the menu.
-- The game in progress and the settings are kept in localStorage, which still works while a page is closing. History will use idb-keyval.
-- History keeps finished and unfinished games. Unfinished games can be resumed.
-- Replay steps or plays through a game with a free camera. Analysis adds an evaluation and the best move.
-- Daily puzzles: a bundled set of at least 366 from the CC0 Lichess database, chosen by the date.
+- The game in progress and the settings are kept in localStorage, which still works while a page is closing. History uses idb-keyval, in the browser's own database on this device.
+- History keeps finished and unfinished games that have at least one move. Unfinished games can be resumed, any game can be removed. A damaged record is left out of the list. Starting a new game no longer drops the old one.
+- Replay steps or plays through a game with a free camera: drag, scroll or pinch, and W A S D with E and Q to fly. It ignores the clocks.
+- Analysis adds an evaluation, the best move as an arrow, what the last move was worth and a line of White's chances. The engine runs at full strength over 60,000 positions per move, the position on screen first. What it finds is kept.
+- A move is "not the best", "a mistake" or "a big mistake" when it gives away 10, 20 or 30 of 100 winning chances.
+- Daily puzzles: 735 from the CC0 Lichess database, bundled, chosen by the date on the player's device, easy on Monday and very hard on Sunday. The set repeats after 735 days. A wrong move is taken back; any checkmate counts. A puzzle is only marked solved if the answer was not shown.
 
 ## 4. Architecture
 
@@ -184,6 +186,7 @@ Targets: 60 fps on a normal laptop, at least 30 fps on a mid-range phone.
   | Low | 60 / 60 | 60 / 60 | 60 / 50 | 54 / 60 |
   | Medium | 59 / 55 | 56 / 54 | 60 / 60 | 60 / 60 |
   | High | 31 / 27 | 27 / 25 | 30 / 32 | 32 / 33 |
+- Phase 7, same laptop and method, 1920 × 1080: puzzle, replay during analysis and replay playing by itself: Medium 60 / 60 / 60 fps, High 37 / 34 / 36 fps. The engine took 0.5 to 1.3 seconds a position at 100,000 positions, before that was lowered to 60,000. No real phone has been measured yet.
 - Only measured numbers are reported.
 
 ## 7. Accessibility

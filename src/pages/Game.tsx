@@ -9,10 +9,9 @@ import { Action } from '@/ui/controls'
 import { GameMenu } from '@/ui/GameMenu'
 import { Hud } from '@/ui/Hud'
 import { Promotion } from '@/ui/Promotion'
+import { useBoardKeys } from './useBoardKeys'
 import { useComputer } from './useComputer'
 import { useSwing } from './useSwing'
-
-const STEPS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }
 
 /* A game between two people on one screen, or against the computer. */
 export function Game() {
@@ -24,23 +23,12 @@ export function Game() {
   useClocks(menu || !!retry)              // no one loses time to a computer that will not start
 
   useEffect(() => {
+    usePlay.getState().leave()
     const { face, show } = useView.getState(), { state } = usePlay.getState()
     face(soloSide(state.seats) ?? state.turn); show(PLAY_VIEW)
   }, [])
   useEffect(() => { if (showEnd) useView.getState().show('end') }, [showEnd])
-  useEffect(() => {
-    const press = (e: KeyboardEvent) => {
-      if (e.target !== document.body && (e.target as HTMLElement).id !== 'board') return         // a button or panel has the keyboard
-      const { step, press, cancel, chosen, cursor } = usePlay.getState()
-      if (STEPS[e.key]) step(...STEPS[e.key])
-      else if (e.key === 'Enter' || e.key === ' ') press()
-      else if (e.key === 'Escape') { if (chosen || cursor) cancel(); else setMenu(true) }
-      else return
-      e.preventDefault()
-    }
-    addEventListener('keydown', press)
-    return () => removeEventListener('keydown', press)
-  }, [])
+  useBoardKeys(useCallback(() => setMenu(true), []))
 
   const rematch = useCallback(() => {
     const { state, start } = usePlay.getState()
@@ -105,6 +93,7 @@ function Ending({ rematch, look }: { rematch: () => void; look: () => void }) {
       <div className="pointer-events-auto mt-8 flex flex-wrap items-center justify-center gap-x-8 gap-y-2 short:mt-2">
         <Action onClick={rematch}>Rematch</Action>
         <button type="button" className={quiet} onClick={look}>See the board</button>
+        {state.moves.length > 0 && <button type="button" className={quiet} onClick={() => go(`/history/${state.id}`)}>Replay</button>}
         <button type="button" className={quiet} onClick={() => go('/play')}>Main menu</button>
       </div>
     </section>

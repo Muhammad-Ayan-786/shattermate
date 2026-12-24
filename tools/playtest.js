@@ -36,8 +36,10 @@ export async function run(seconds = 40, seed = 11, start) {
     return !bad
   }
   const until = performance.now() + seconds * 1000
+  const played = []
   for (; !out.problem && performance.now() < until; out.games++) {
     now().start(start)
+    played.push(now().state.id)
     const rules = new Chess(start)
     for (let n = 0; n < 500 && !out.problem; n++) {
       const { result } = now().state
@@ -75,6 +77,10 @@ export async function run(seconds = 40, seed = 11, start) {
     if (out.games % 4 === 0) await new Promise((r) => setTimeout(r, 0))
   }
   settle()
-  if (!out.problem) now().start()
+  if (!out.problem) {
+    now().start()
+    const { dropGame } = await import('/src/storage/history.ts')       // random games are not the player's: keep them out of History
+    await Promise.all(played.map(dropGame))
+  }
   return out
 }

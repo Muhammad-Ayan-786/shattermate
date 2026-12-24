@@ -4,7 +4,7 @@ import { describeLimit } from '@/core/clock'
 import type { Level, Limit, Side } from '@/core/types'
 import { LEVEL } from '@/core/words'
 import { prepare } from '@/engine/engine'
-import { unfinished, usePlay } from '@/stores/game'
+import { usePlay } from '@/stores/game'
 import { useSettings } from '@/stores/settings'
 import { useView } from '@/stores/view'
 import { Action, Back, Choices, Slider, Steps } from '@/ui/controls'
@@ -24,7 +24,6 @@ export function Setup({ computer = false }: { computer?: boolean }) {
   const { limit: last, level, playAs, set } = useSettings(), go = useNavigate()
   const [preset, setPreset] = useState(() => presetOf(last))
   const [minutes, setMinutes] = useState(() => nearest(MINUTES, last?.minutes ?? 15)), [add, setAdd] = useState(() => nearest(SECONDS, last ? last.add : 10))
-  const [sure, setSure] = useState(false)
   useEffect(() => {
     useView.getState().show('setup')
     if (computer) prepare().catch(() => {})         // the engine loads while the player chooses. If it fails, the game asks again
@@ -32,8 +31,8 @@ export function Setup({ computer = false }: { computer?: boolean }) {
   const limit = { untimed: null, blitz: { minutes: 5, add: 0 }, rapid: { minutes: 10, add: 0 }, custom: { minutes: MINUTES[minutes], add: SECONDS[add] } }[preset]
 
   function begin() {
-    const { state, start } = usePlay.getState()
-    if (unfinished(state) && !sure) { setSure(true); return }
+    const { leave, start } = usePlay.getState()
+    leave()                              // an unfinished game stays in History
     set({ limit })
     const me = playAs === 'any' ? (Math.random() < .5 ? 'w' : 'b') : playAs
     start(undefined, limit, computer ? { w: me === 'w' ? 'human' : level, b: me === 'b' ? 'human' : level } : undefined)
@@ -72,7 +71,7 @@ export function Setup({ computer = false }: { computer?: boolean }) {
           <h2 className="mb-3 text-ivory/70 short:mb-1">Theme</h2>
           <ThemeChoice />
         </div>
-        <Action onClick={begin} className="mt-7 w-full short:mt-3">{sure ? 'Begin, and drop the unfinished game' : 'Begin'}</Action>
+        <Action onClick={begin} className="mt-7 w-full short:mt-3">Begin</Action>
       </section>
     </main>
   )

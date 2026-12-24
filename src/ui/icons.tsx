@@ -11,6 +11,11 @@ export const MenuIcon = line(<path d="M4 7h16M4 12h16M4 17h16" />)
 export const BackIcon = line(<path d="M19 12H5M11 18l-6-6 6-6" />)
 export const UndoIcon = line(<path d="M8.5 5 4 9.5 8.5 14M4.5 9.5h9a5.5 5.5 0 0 1 0 11H9" />)
 export const PlayIcon = line(<path d="M8 5.5v13l10.5-6.5z" />)
+export const PauseIcon = line(<path d="M8.5 6v12M15.5 6v12" />)
+export const NextIcon = line(<path d="m9.5 6 6 6-6 6" />)
+export const PreviousIcon = line(<path d="m14.5 6-6 6 6 6" />)
+export const LastIcon = line(<path d="m7 6 6 6-6 6M17 6v12" />)
+export const FirstIcon = line(<path d="m17 6-6 6 6 6M7 6v12" />)
 export const StopIcon = line(<path d="M7 7h10v10H7z" />)
 
 /* A taken piece. Glass is a filled ivory shape, obsidian is dark with a gold edge. */

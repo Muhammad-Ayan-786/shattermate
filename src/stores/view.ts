@@ -2,13 +2,14 @@ import { create } from 'zustand'
 import type { Side } from '@/core/types'
 
 /* menu, setup and end are for the pages around a game */
-export type ViewName = 'seat' | 'low' | 'close' | 'above' | 'menu' | 'setup' | 'end'
+export type ViewName = 'seat' | 'low' | 'close' | 'above' | 'menu' | 'setup' | 'end' | 'replay'
 
 type View = {
   view: ViewName
   side: Side
   /* counts requests, so choosing the same view again still resets the camera */
   asked: number
+  free: boolean          // the camera may be flown anywhere, as in a replay
   settled: number        // how many moves of this game the pieces have finished showing
   ready: boolean
   veiled: boolean        // the scenery is dark for a moment while it changes
@@ -28,6 +29,7 @@ export const useView = create<View>((set) => ({
   view: PLAY_VIEW,
   side: pick(ask.get('side'), ['w', 'b'], 'w'),
   asked: 0,
+  free: false,
   settled: 0,
   ready: false,
   veiled: false,

@@ -27,5 +27,12 @@ Named in the user's plan. Shown to players in Settings, under Credits.
 |---|---|---|---|
 | Stockfish.js 19.0.2, lite single-threaded, unchanged. Copyright Chess.com, LLC and the Stockfish developers | npm `stockfish`, https://github.com/nmrugg/stockfish.js | `public/engine/` | GPL v3, full text in `public/engine/Copying.txt`, which must be shipped with it |
 
+## Daily puzzles
+Named in the user's plan. CC0 asks for no credit; it is given all the same in Settings, under Credits.
+
+| Collection | Source | File | Licence |
+|---|---|---|---|
+| 735 puzzles from the Lichess puzzle database, file of 1 December 2026. Only the first 9 MB of the 311 MB were read | https://database.lichess.org, `lichess_db_puzzle.csv.zst` | `src/data/puzzles.json`, made by `tools/build_puzzles.mjs` | CC0 1.0 |
+
 ## Code libraries
 Listed with their licences in `SRS.md`, section 5.

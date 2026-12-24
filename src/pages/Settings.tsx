@@ -37,6 +37,10 @@ export function Settings() {
             <a className="underline decoration-gold/60 underline-offset-4" href="https://github.com/nmrugg/stockfish.js" target="_blank" rel="noreferrer">Stockfish 19</a>,{' '}
             <a className="underline decoration-gold/60 underline-offset-4" href={`${import.meta.env.BASE_URL}engine/Copying.txt`} target="_blank" rel="noreferrer">GPL v3</a>.
           </p>
+          <p className="pb-3">
+            Puzzles:{' '}
+            <a className="underline decoration-gold/60 underline-offset-4" href="https://database.lichess.org" target="_blank" rel="noreferrer">Lichess</a>, CC0.
+          </p>
         </details>
       </section>
     </main>

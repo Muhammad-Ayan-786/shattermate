@@ -33,6 +33,13 @@ export function describeEnd(s: GameState): [string, string] {
   return result.kind === 'time' ? ['Time', `${win}. ${loser} ran out of time`] : [win.replace('The computer', 'Computer'), `${loser} resigned after ${length}`]
 }
 
+/* A game as two short phrases for a list: who played, and how it went. */
+export function describeGame(s: GameState): [string, string] {
+  const me = soloSide(s.seats), { result } = s, level = me && s.seats[other(me)]
+  const how = !result ? 'Unfinished' : result.kind === 'draw' ? 'Draw' : `${me ? (result.winner === me ? 'You won' : 'You lost') : `${SIDE[result.winner]} won`}${{ checkmate: ' by checkmate', time: ' on time', resigned: ' by resignation' }[result.kind]}`
+  return [me && level && level !== 'human' ? `Computer, ${LEVEL[level]}` : 'Two Players', how]
+}
+
 export function describe(s: GameState): string {
   const end = s.result
   if (end?.kind === 'draw') return DRAW[end.reason]

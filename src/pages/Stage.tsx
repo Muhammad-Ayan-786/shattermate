@@ -10,7 +10,7 @@ const Scene = lazy(() => import('@/scene/Scene'))
 
 /* One 3D scene stays behind every page, so going from page to page is a camera move and not a reload. */
 export function Stage() {
-  const [able] = useState(hasWebGL2), ready = useView((s) => s.ready), veiled = useView((s) => s.veiled), playing = useLocation().pathname === '/play/game'
+  const [able] = useState(hasWebGL2), ready = useView((s) => s.ready), veiled = useView((s) => s.veiled), { pathname } = useLocation(), playing = pathname === '/play/game' || pathname === '/puzzle' || pathname.startsWith('/history/')
   useEffect(startSound, [])
   useEffect(startAutosave, [])
   if (!able) return <Curtain open={false} problem="This browser cannot show 3D graphics. Please update it, or turn on hardware acceleration in its settings." />

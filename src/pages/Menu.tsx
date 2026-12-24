@@ -3,16 +3,17 @@ import { Link } from 'react-router'
 import { unfinished, usePlay } from '@/stores/game'
 import { useView } from '@/stores/view'
 
-const ITEMS: { text: string; to?: string }[] = [
-  { text: 'Play Computer', to: '/play/new/computer' }, { text: 'Two Players', to: '/play/new' }, { text: 'Daily Puzzle' }, { text: 'History' }, { text: 'Settings', to: '/settings' },
+const ITEMS: { text: string; to: string }[] = [
+  { text: 'Play Computer', to: '/play/new/computer' }, { text: 'Two Players', to: '/play/new' }, { text: 'Daily Puzzle', to: '/puzzle' }, { text: 'History', to: '/history' }, { text: 'Settings', to: '/settings' },
 ]
 
 /* The main menu is the floating board itself, with a few words beside it. */
 export function Menu() {
   const going = usePlay((s) => unfinished(s.state))
   const items = going ? [{ text: 'Continue', to: '/play/game' }, ...ITEMS] : ITEMS
-  const [over, setOver] = useState<string | null>(null), marked = over ?? items.find((i) => i.to)!.text
+  const [over, setOver] = useState<string | null>(null), marked = over ?? items[0].text
   useEffect(() => {
+    usePlay.getState().leave()
     const { state, start } = usePlay.getState()
     if (state.result) start()                       // a finished game leaves the board
     useView.getState().show('menu')
@@ -24,17 +25,13 @@ export function Menu() {
         <ul className="flex flex-col wide:gap-[1.4vh]" onPointerLeave={() => setOver(null)}>
           {items.map(({ text, to }) => (
             <li key={text} className="flex min-h-11 items-center font-title leading-tight wide:text-[clamp(1.45rem,5.6vh,3rem)] tall:min-h-[52px] tall:text-[1.9rem] sm:tall:text-4xl short:min-h-0">
-              {to ? (
-                <Link to={to} onPointerEnter={() => setOver(text)} onFocus={() => setOver(text)} onBlur={() => setOver(null)}
-                  className={`lifted flex items-center gap-5 transition-colors tall:w-full ${marked === text ? 'text-ivory' : 'text-ivory/65'}`}>
-                  {text}
-                  <span aria-hidden className={`flex origin-left items-center transition-[scale,opacity] duration-300 wide:w-32 tall:flex-1 ${marked === text ? 'scale-x-100 opacity-100' : 'scale-x-0 opacity-0'}`}>
-                    <span className="h-px flex-1 bg-gold" /><span className="size-1.5 rotate-45 bg-gold" />
-                  </span>
-                </Link>
-              ) : (
-                <span className="lifted flex items-baseline gap-4 text-ivory/40">{text}<span className="font-control text-sm text-ivory/65">Coming soon</span></span>
-              )}
+              <Link to={to} onPointerEnter={() => setOver(text)} onFocus={() => setOver(text)} onBlur={() => setOver(null)}
+                className={`lifted flex items-center gap-5 transition-colors tall:w-full ${marked === text ? 'text-ivory' : 'text-ivory/65'}`}>
+                {text}
+                <span aria-hidden className={`flex origin-left items-center transition-[scale,opacity] duration-300 wide:w-32 tall:flex-1 ${marked === text ? 'scale-x-100 opacity-100' : 'scale-x-0 opacity-0'}`}>
+                  <span className="h-px flex-1 bg-gold" /><span className="size-1.5 rotate-45 bg-gold" />
+                </span>
+              </Link>
             </li>
           ))}
         </ul>

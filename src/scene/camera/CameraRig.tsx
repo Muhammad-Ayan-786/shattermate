@@ -16,7 +16,7 @@ const ease = (t: number) => (t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2)
 export function CameraRig() {
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera
   const aspect = useThree((s) => s.size.width / s.size.height)
-  const { view, side, asked } = useView(), theme = useSettings((s) => s.theme)
+  const { view, side, asked, free } = useView(), theme = useSettings((s) => s.theme)
   const slide = useRef<Pose['slide']>([0, 0]), swayed = useRef(0)      // how far the picture is slid aside, and how far the menu has drifted
   const controls = useRef<Controls>(null), flight = useRef<Flight | null>(null), before = useRef({ side, asked, aspect: 0 })
 
@@ -62,6 +62,32 @@ export function CameraRig() {
     return () => { dom.removeEventListener('pointerdown', down); dom.removeEventListener('pointermove', move); dom.removeEventListener('wheel', wheel); removeEventListener('pointerup', up) }
   }, [dom])
 
+  // in a replay the camera also flies: W A S D along the board, E and Q up and down
+  const keys = useRef(new Set<string>()), way = useRef(new THREE.Vector3()), ahead = useRef(new THREE.Vector3())
+  useEffect(() => {
+    if (!free) return
+    const held = keys.current
+    const down = (e: KeyboardEvent) => { if (/^Key[WASDEQ]$/.test(e.code) && !e.ctrlKey && !e.metaKey && !e.altKey) { held.add(e.code); flight.current = null } }
+    const up = (e: KeyboardEvent) => { held.delete(e.code) }, drop = () => held.clear()
+    addEventListener('keydown', down); addEventListener('keyup', up); addEventListener('blur', drop)
+    return () => { held.clear(); removeEventListener('keydown', down); removeEventListener('keyup', up); removeEventListener('blur', drop) }
+  }, [free])
+  const fly = (dt: number) => {
+    const held = keys.current, c = controls.current!, push = (a: string, b: string) => +held.has(a) - +held.has(b), f = ahead.current, w = way.current
+    if (!held.size) return
+    f.subVectors(c.target, camera.position).setY(0).normalize()
+    w.set(0, 0, 0).addScaledVector(f, push('KeyW', 'KeyS')).add(f.set(-f.z, 0, f.x).multiplyScalar(push('KeyD', 'KeyA')))
+    w.y = push('KeyE', 'KeyQ')
+    camera.position.addScaledVector(w, dt * 6); c.target.addScaledVector(w, dt * 6)
+  }
+  /* Never far from the board, and never under it. */
+  const stay = () => {
+    const c = controls.current!, w = way.current.copy(c.target)
+    w.set(THREE.MathUtils.clamp(w.x, -14, 14), THREE.MathUtils.clamp(w.y, -.5, 9), THREE.MathUtils.clamp(w.z, -14, 14)).sub(c.target)
+    c.target.add(w); camera.position.x += w.x; camera.position.z += w.z
+    camera.position.y = THREE.MathUtils.clamp(camera.position.y, .35, 24)
+  }
+
   /* The picture slides aside to make room for text, and slides a little when it shakes. The camera itself does not move for either. */
   const place = (dt: number, time: number) => {
     let [x, y] = slide.current
@@ -77,6 +103,7 @@ export function CameraRig() {
   useFrame(({ clock }, dt) => {
     const f = flight.current
     if (!f) {
+      if (free) { fly(Math.min(dt, .05)); stay() }
       if (view === 'menu' && !calm()) {                       // the menu's board drifts slowly from side to side
         swayed.current += Math.min(dt, .05)
         camera.position.applyAxisAngle(camera.up, Math.cos(swayed.current * .11) * .11 * .30 * Math.min(dt, .05))
@@ -95,5 +122,5 @@ export function CameraRig() {
     if (f.t === 1) flight.current = null
   }, -2)
 
-  return <OrbitControls ref={controls} enablePan={false} dampingFactor={.06} minDistance={3.2} maxDistance={46} minPolarAngle={.12} maxPolarAngle={1.5} />
+  return <OrbitControls ref={controls} enablePan={free} screenSpacePanning={false} dampingFactor={.06} minDistance={free ? 1.4 : 3.2} maxDistance={46} minPolarAngle={.12} maxPolarAngle={1.5} />
 }

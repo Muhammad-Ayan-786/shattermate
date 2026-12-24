@@ -8,7 +8,7 @@ import { calm } from '../calm'
 import { placeX, placeZ } from '../squares'
 
 const ROOM = 48
-const TRAIL = 0, STOOD = 1, CHECK = 2, CHOSEN = 3, GO = 4, TAKE = 5, CURSOR = 6
+const TRAIL = 0, STOOD = 1, CHECK = 2, CHOSEN = 3, GO = 4, TAKE = 5, CURSOR = 6, POINT = 7, ARROW = 8
 type Shown = ReturnType<typeof usePlay.getState>
 
 /* Light lying on the stone: the last move, the king in check, the chosen piece and where it may go. All drawn at once. */
@@ -18,7 +18,7 @@ export function Marks() {
     marks.show(usePlay.getState())
     const stop = useView.subscribe((now, was) => { if (now.settled !== was.settled) marks.show(usePlay.getState()) })
     const stopPlay = usePlay.subscribe((now, was) => {
-      if (now.state !== was.state || now.options !== was.options || now.cursor !== was.cursor || now.chosen !== was.chosen) marks.show(now)
+      if (now.state !== was.state || now.options !== was.options || now.hint !== was.hint || now.cursor !== was.cursor || now.chosen !== was.chosen) marks.show(now)
     })
     return () => { stop(); stopPlay() }
   }, [marks])
@@ -69,6 +69,14 @@ function build() {
           float gap = smoothstep(.055, .085, .5 - turn);
           c = EMBER;
           a = line(g - .452, .026) * gap + glow(g - .452, .07) * .4 * gap + smoothstep(.45, .1, g) * .16; light = glow(g - .452, .13) * .6; dark = glow(g - .452, .06) * .5 * gap;
+        } else if (kind > 8.0) {                                   // the move pointed out: a line with a head
+          float y = vP.y + vInfo.w * .5, end = vInfo.w - y;
+          float shaft = smoothstep(.034, .018, abs(vP.x)) * smoothstep(.42, .50, y) * smoothstep(.30, .33, end);
+          float head = smoothstep(.0, .025, end * .52 - abs(vP.x) - .02) * smoothstep(.36, .33, end);
+          c = IVORY; a = max(shaft, head) * .92; dark = max(glow(vP.x, .10) * smoothstep(.40, .50, y) * smoothstep(.0, .3, end), head) * .55; light = a * .12;
+        } else if (kind > 7.0) {                                   // the piece pointed out
+          c = IVORY;
+          a = line(r - .445, .022) + glow(r - .445, .08) * .35; light = glow(r - .445, .10) * .35; dark = glow(r - .445, .06) * .5;
         } else {                                                   // keyboard marker: four ivory corners
           float d = box(vP, .425, .02);
           c = IVORY; a = line(d, .020) * step(.24, min(abs(vP.x), abs(vP.y))); dark = glow(d, .05) * .6 * step(.24, min(abs(vP.x), abs(vP.y)));
@@ -87,7 +95,7 @@ function build() {
   mesh.count = 0
 
   const o = new THREE.Object3D(), born = new Map<string, number>()
-  function show({ state, chosen, options, cursor }: Shown) {
+  function show({ state, chosen, options, cursor, hint }: Shown) {
     let i = 0
     const kept = new Set<string>()
     const put = (kind: number, x: number, z: number, w: number, l: number, turn = 0) => {
@@ -109,6 +117,13 @@ function build() {
     if (chosen) on(CHOSEN, chosen, 1.1)
     for (const { to, captures } of options) on(captures ? TAKE : GO, to, 1.1)
     if (cursor) on(CURSOR, cursor)
+    if (hint) {
+      on(POINT, hint.from, 1.1)
+      if (hint.to) {
+        const x0 = placeX(hint.from), z0 = placeZ(hint.from), x1 = placeX(hint.to), z1 = placeZ(hint.to)
+        put(ARROW, (x0 + x1) / 2, (z0 + z1) / 2, .6, Math.hypot(x1 - x0, z1 - z0), Math.atan2(x1 - x0, z1 - z0))
+      }
+    }
     for (const name of born.keys()) if (!kept.has(name)) born.delete(name)
     mesh.count = i
     mesh.instanceMatrix.needsUpdate = info.needsUpdate = true
