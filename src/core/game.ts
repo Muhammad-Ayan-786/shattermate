@@ -1,6 +1,7 @@
 import { Chess, type Move } from 'chess.js'
+import { TWO_PLAYERS } from './seats'
 import { fullClock, timeLeft } from './clock'
-import type { Answer, Clock, GameState, Kind, Limit, MoveMessage, Option, PlayedMove, Promotion, Result, Side, Square } from './types'
+import type { Answer, Clock, GameState, Kind, Limit, MoveMessage, Option, PlayedMove, Promotion, Result, Seats, Side, Square } from './types'
 
 /* One game. It checks every message against the rules, and is the only thing that can change the position. */
 export class Game {
@@ -12,7 +13,7 @@ export class Game {
   private ticking = false
   private ended: Result | null = null
 
-  constructor(readonly id: string, readonly startFen = new Chess().fen(), readonly limit: Limit | null = null) {
+  constructor(readonly id: string, readonly startFen = new Chess().fen(), readonly limit: Limit | null = null, readonly seats: Seats = TWO_PLAYERS) {
     this.chess = new Chess(startFen)
     this.clock = limit && fullClock(limit)
     this.now = this.look()
@@ -50,6 +51,18 @@ export class Game {
   }
   resign(loser: Side, now: number) {
     if (!this.now.result) this.end({ kind: 'resigned', winner: loser === 'w' ? 'b' : 'w' }, now)
+  }
+  /* Goes back to the last time `side` was to move, if it has moved at all. The time spent is not given back. */
+  takeBack(side: Side, now: number): boolean {
+    let length = this.moves.length - 1
+    while (length >= 0 && this.moves[length].by !== side) length--
+    if (length < 0 || this.now.result) return false
+    this.settle(now)
+    for (let n = this.moves.length; n > length; n--) this.chess.undo()
+    this.moves = this.moves.slice(0, length)
+    this.start(now)
+    this.now = this.look()
+    return true
   }
   /* For a game read back from a save. */
   restore(clock: Clock | null, ended: Result | null) {
@@ -97,7 +110,7 @@ export class Game {
     return {
       id: this.id, startFen: this.startFen, fen: c.fen(), turn, moves: this.moves,
       check: c.isCheck() ? c.findPiece({ type: 'k', color: turn })[0] ?? null : null,
-      result: this.ended ?? resultOf(c), limit: this.limit, clock: this.clock, since: this.since,
+      result: this.ended ?? resultOf(c), seats: this.seats, limit: this.limit, clock: this.clock, since: this.since,
     }
   }
 }

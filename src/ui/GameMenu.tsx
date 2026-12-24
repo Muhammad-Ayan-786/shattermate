@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
+import { soloSide } from '@/core/seats'
 import { SIDE } from '@/core/words'
 import { usePlay } from '@/stores/game'
 
 /* The menu inside a game. The clocks stand still while it is open. */
 export function GameMenu({ open, close, rematch }: { open: boolean; close: () => void; rematch: () => void }) {
-  const box = useRef<HTMLDialogElement>(null), go = useNavigate(), { state, resign } = usePlay(), over = !!state.result
+  const box = useRef<HTMLDialogElement>(null), go = useNavigate(), { state, resign } = usePlay(), over = !!state.result, solo = soloSide(state.seats)
   const [sure, setSure] = useState(false)
   useEffect(() => {
     const d = box.current!
@@ -22,9 +23,9 @@ export function GameMenu({ open, close, rematch }: { open: boolean; close: () =>
         <h2 id="game-menu" className="mb-3 font-title text-3xl short:mb-1 short:text-2xl">{over ? 'Game over' : 'Paused'}</h2>
         <button type="button" className={item} onClick={close}>{over ? 'Look at the board' : 'Continue'}</button>
         {over && <button type="button" className={item} onClick={() => { close(); rematch() }}>Rematch</button>}
-        <button type="button" className={item} onClick={() => go('/play/new')}>New game</button>
+        <button type="button" className={item} onClick={() => go(solo ? '/play/new/computer' : '/play/new')}>New game</button>
         <button type="button" className={item} onClick={() => go('/settings', { state: { from: '/play/game' } })}>Settings</button>
-        {!over && <button type="button" className={item} disabled={!state.moves.length} onClick={() => { if (sure) { close(); resign() } else setSure(true) }}>{sure ? `Yes, ${SIDE[state.turn]} resigns` : 'Resign'}</button>}
+        {!over && <button type="button" className={item} disabled={!state.moves.length} onClick={() => { if (sure) { close(); resign() } else setSure(true) }}>{sure ? solo ? 'Yes, resign' : `Yes, ${SIDE[state.turn]} resigns` : 'Resign'}</button>}
         <button type="button" className={item} onClick={() => go('/play')}>Main menu</button>
       </div>
     </dialog>

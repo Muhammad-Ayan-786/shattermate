@@ -64,7 +64,7 @@ Where your plan, the Stitch designs, the pictures and the prototype disagree, th
 |---|---|---|
 | `/` | Landing: live board, flight through clouds, slow-motion capture, four themes, Play Now | 01, 02 |
 | `/play` | Main menu: the floating board itself, camera drifting | 03, 08 |
-| `/play/new` | Setup: difficulty, clock, theme | 04 |
+| `/play/new`, `/play/new/computer` | Setup: clock and theme; against the computer also difficulty and side | 04 |
 | `/play/game` | The game, HUD and game over | 05, 06, 09 |
 | `/puzzle` | Daily puzzle | none, follows 05 |
 | `/history`, `/history/:id` | Saved games, resume, replay, analysis | none, follows 03 and 05 |
@@ -152,7 +152,7 @@ Latest stable versions and their stated requirements, checked in the npm registr
 - A trial install of this set resolved without conflicts. drei otherwise brings in a second, older three.js, so `package.json` gets an override that keeps a single copy.
 - React Router needs Node 22.22 or newer. This computer has 24.18.
 - React Three Fiber supports React below 19.4, so React stays on 19.3.
-- The engine is about 1.9 MB and needs no special hosting. Only that build is shipped, and it loads when a computer game or analysis starts.
+- The engine is about 1.9 MB and needs no special hosting. Only that build is shipped, and it loads when a computer game or analysis starts. Only its two files and its licence are kept, in `public/engine`, copied from the npm package `stockfish` 19.0.2 after checking its fingerprint. The full package is 205 MB and is not installed.
 - React Bits components are copied in only where they fit a design. Their licence (MIT with Commons Clause) allows use in an app but not reselling the components.
 - **Stockfish is GPL v3.** What that requires is explained before anything is published, in phase 9.
 
@@ -175,6 +175,8 @@ Targets: 60 fps on a normal laptop, at least 30 fps on a mid-range phone.
 - Phase 2, same laptop and method, 1920 × 1080, seat view, standing still / while a piece is taken and the camera swings: Low 60 / 60 fps, Medium 60 / 57 fps, High 36 / 33 fps with one 100 ms frame. No real phone has been measured yet.
 - Phase 3, same laptop and method, standing still / while a queen breaks and the camera swings: Low 60 / 60 fps, Medium 60 / 60 fps, High 34 / 34 fps. Longest capture 1.9 seconds (a pawn takes a rook and becomes a queen); a pawn capture takes 1.0.
 - Phase 4, same laptop and method, later the same day: Low 53 / 48 fps, Medium 52 / 43 fps, High 26 / 23 fps. The laptop was slower by then: the finished phase 3 and phase 4 versions, measured in turn on Medium, both gave 40 to 58 fps.
+- Phase 5, same laptop: while Hard plays, 60 fps on Medium at 1280 × 800 (slowest frame 100 ms), and 53 fps in the finished build at 1920 × 1080 with the preview pane also open. Hard answers 1.0 to 1.4 seconds after a move, most of it a pause so that the last move can be seen.
+- Phase 5 levels, measured with `tools/match.mjs`: Medium beat Easy 54 to 0, Hard beat Medium 33 to 0. Medium scored 32% against the engine held to 1320 Elo (14 games); Hard won 4 of 4 against 1800. A simple program that plays like a beginner won 43 of 108 games against Easy, with 15 draws. No real beginner has tried it yet.
 - Only measured numbers are reported.
 
 ## 7. Accessibility

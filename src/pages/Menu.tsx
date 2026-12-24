@@ -4,7 +4,7 @@ import { unfinished, usePlay } from '@/stores/game'
 import { useView } from '@/stores/view'
 
 const ITEMS: { text: string; to?: string }[] = [
-  { text: 'Play Computer' }, { text: 'Two Players', to: '/play/new' }, { text: 'Daily Puzzle' }, { text: 'History' }, { text: 'Settings', to: '/settings' },
+  { text: 'Play Computer', to: '/play/new/computer' }, { text: 'Two Players', to: '/play/new' }, { text: 'Daily Puzzle' }, { text: 'History' }, { text: 'Settings', to: '/settings' },
 ]
 
 /* The main menu is the floating board itself, with a few words beside it. */

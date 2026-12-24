@@ -1,12 +1,13 @@
 import { useEffect, useId, useRef, useState, type ComponentType, type ReactNode } from 'react'
 import { showTime, timeLeft } from '@/core/clock'
 import type { Kind, PlayedMove, Side } from '@/core/types'
-import { other, PIECE, SIDE } from '@/core/words'
+import { soloSide } from '@/core/seats'
+import { LEVEL, nameOf, other, PIECE } from '@/core/words'
 import { usePlay } from '@/stores/game'
 import { useSettings } from '@/stores/settings'
 import { useView, type ViewName } from '@/stores/view'
 import { Switch } from './controls'
-import { CameraIcon, MenuIcon, PieceIcon, SoundIcon } from './icons'
+import { CameraIcon, MenuIcon, PieceIcon, SoundIcon, UndoIcon } from './icons'
 import { EffectsSlider, MusicButton, MusicSlider, TrackChoice } from './SoundControls'
 
 const LOW = 20_000
@@ -21,6 +22,7 @@ export function Hud({ onMenu }: { onMenu: () => void }) {
       <Check />
       <Moves />
       <div role="group" aria-label="Game controls" className="pointer-events-auto absolute flex tall:inset-x-6 tall:bottom-[max(.5rem,env(safe-area-inset-bottom))] tall:justify-around wide:top-6 wide:right-8 wide:gap-1 short:top-1 short:right-4">
+        <TakeBack />
         <Panel name="Camera" icon={CameraIcon}><CameraPanel /></Panel>
         <Panel name="Sound" icon={SoundIcon}>
           <div className="flex items-center gap-4"><span className="w-14">Effects</span><EffectsSlider /></div>
@@ -34,13 +36,22 @@ export function Hud({ onMenu }: { onMenu: () => void }) {
 }
 const BUTTON = 'grid size-12 place-items-center text-ivory/85 transition-colors hover:text-gold wide:size-11'
 
+/* Shown only when the player has allowed takebacks, against the computer. */
+function TakeBack() {
+  const allowed = useSettings((s) => s.takebacks), takeBack = usePlay((s) => s.takeBack)
+  const { seats, moves, result } = usePlay((s) => s.state), me = soloSide(seats)
+  if (!allowed || !me) return null
+  return <button type="button" aria-label="Take back" title="Take back" onClick={takeBack} disabled={!!result || !moves.some((m) => m.by === me)} className={`${BUTTON} disabled:text-ivory/35`}><UndoIcon /></button>
+}
+
 function Player({ side, near = false, className }: { side: Side; near?: boolean; className: string }) {
   const turn = usePlay((s) => s.state.turn === side && !s.state.result), timed = usePlay((s) => !!s.state.limit)
-  const line = `border-b pb-1.5 transition-colors ${turn ? 'border-gold' : 'border-transparent'}`
+  const name = usePlay((s) => nameOf(s.state, side)), seat = usePlay((s) => s.state.seats[side])
+  const line = `border-b pb-1.5 transition-colors ${turn ? `border-gold ${seat === 'human' ? '' : 'motion-safe:animate-[think_1.6s_ease-in-out_infinite]'}` : 'border-transparent'}`
   return (
-    <section aria-label={SIDE[side]} className={`absolute left-6 flex wide:left-10 wide:flex-col wide:items-start tall:right-6 tall:items-start tall:justify-between ${className}`}>
+    <section aria-label={name} className={`absolute left-6 flex wide:left-10 wide:flex-col wide:items-start tall:right-6 tall:items-start tall:justify-between ${className}`}>
       <div>
-        <h2 className={`font-title text-2xl leading-none ${timed ? '' : line}`}>{SIDE[side]}</h2>
+        <h2 className={`font-title text-2xl leading-none ${timed ? '' : line}`}>{name}{seat !== 'human' && <span className="ml-2.5 font-control text-sm text-ivory/70">{LEVEL[seat]}</span>}</h2>
         {/* on wide screens the clock stands between the name and the taken pieces */}
         <div className="wide:hidden"><Captured by={side} /></div>
       </div>

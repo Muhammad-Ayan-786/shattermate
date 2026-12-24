@@ -29,6 +29,9 @@ export type PlayedMove = {
   castle?: { from: Square; to: Square }     // the rook's part of castling
 }
 
+export type Level = 'easy' | 'medium' | 'hard'
+export type Seats = Record<Side, 'human' | Level>       // who plays each side
+
 export type Limit = { minutes: number; add: number }      // add: seconds gained with every move
 export type Clock = Record<Side, number>                  // milliseconds left
 
@@ -43,6 +46,7 @@ export type GameState = {
   moves: readonly PlayedMove[]
   check: Square | null              // where the king in check stands
   result: Result | null
+  seats: Seats
   limit: Limit | null               // null: no clocks
   clock: Clock | null               // what each side had left when `since` began
   since: number | null              // when the side to move began losing time; null while the clocks stand still

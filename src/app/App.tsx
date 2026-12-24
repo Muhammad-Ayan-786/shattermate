@@ -11,7 +11,8 @@ export function App() {
       <Routes>
         <Route element={<Stage />}>
           <Route path="/play" element={<Menu />} />
-          <Route path="/play/new" element={<Setup />} />
+          <Route path="/play/new" element={<Setup key="two" />} />
+          <Route path="/play/new/computer" element={<Setup key="computer" computer />} />
           <Route path="/play/game" element={<Game />} />
           <Route path="/settings" element={<Settings />} />
           {/* the landing page takes "/" in phase 8 */}

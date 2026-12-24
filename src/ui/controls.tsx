@@ -19,6 +19,23 @@ export function Choices<T extends string>({ label, value, options, change, class
   )
 }
 
+/* Steps along a thin gold line, each marked with a diamond. */
+export function Steps<T extends string>({ label, value, options, change }: { label: string; value: T; options: readonly (readonly [T, string])[]; change: (value: T) => void }) {
+  const name = useId()
+  return (
+    <div role="radiogroup" aria-label={label} className="relative flex justify-between">
+      <span aria-hidden className="absolute top-[1.1rem] right-10 left-10 h-px bg-gold/35" />
+      {options.map(([id, text]) => (
+        <label key={id} className="group relative flex min-h-14 w-20 cursor-pointer flex-col items-center gap-2 pt-3">
+          <input type="radio" name={name} checked={value === id} onChange={() => change(id)} className="peer sr-only" />
+          <span className="size-3 rotate-45 border border-gold/60 bg-obsidian transition-colors group-hover:border-gold peer-checked:border-gold peer-checked:bg-gold peer-focus-visible:outline peer-focus-visible:outline-offset-4 peer-focus-visible:outline-gold" />
+          <span className="text-ivory/70 transition-colors group-hover:text-ivory peer-checked:text-ivory">{text}</span>
+        </label>
+      ))}
+    </div>
+  )
+}
+
 export function Slider({ label, value, max = 1, step = .05, shown, change }: { label: string; value: number; max?: number; step?: number; shown: string; change: (v: number) => void }) {
   return (
     <span className="flex min-w-0 flex-1 items-center gap-4">

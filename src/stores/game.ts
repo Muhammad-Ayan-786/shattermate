@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { Game } from '@/core/game'
-import type { GameState, Limit, MoveMessage, Option, Promotion, Square } from '@/core/types'
+import { soloSide } from '@/core/seats'
+import type { GameState, Limit, MoveMessage, Option, Promotion, Seats, Square } from '@/core/types'
 import { describe, describeMove, PIECE, SIDE } from '@/core/words'
 import { loadGame } from '@/storage/saves'
 import { useView } from './view'
@@ -15,11 +16,12 @@ type Play = {
   cursor: Square | null
   promoting: { from: Square; to: Square } | null
   spoken: string                      // read aloud by screen readers
-  start: (fen?: string, limit?: Limit | null) => void
+  start: (fen?: string, limit?: Limit | null, seats?: Seats) => void
   submit: (message: MoveMessage) => boolean
   run: (ticking: boolean) => void     // lets the clocks go, or holds them
   checkTime: () => void
   resign: () => void
+  takeBack: () => void                // only against the computer
   tap: (touch: Touch) => void
   canTap: (touch: Touch) => boolean
   promote: (kind: Promotion | null) => void
@@ -34,7 +36,7 @@ const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2
 let game = loadGame() ?? new Game(newId())
 
 export const usePlay = create<Play>((set, get) => {
-  const mine = (square: Square | null) => !!square && game.pieceAt(square)?.side === game.state.turn
+  const mine = (square: Square | null) => !!square && game.pieceAt(square)?.side === game.state.turn && game.state.seats[game.state.turn] === 'human'
   const legal = (square: Square | null) => !!square && get().options.some((o) => o.to === square)
   const choose = (square: Square | null) => set({ chosen: square, options: square ? game.optionsFrom(square) : [] })
 
@@ -43,7 +45,7 @@ export const usePlay = create<Play>((set, get) => {
      at the start, a tap on the king's crown picks up the pawn seen behind it. */
   function meaning({ pieces, stone }: Touch): { go: Square } | { choose: Square } | null {
     const { chosen, promoting } = get()
-    if (promoting || game.state.result) return null
+    if (promoting || game.state.result || game.state.seats[game.state.turn] !== 'human') return null
     for (const square of stone ? [...pieces, stone] : pieces) {
       if (legal(square)) return { go: square }
       if (movable(square)) return { choose: square }
@@ -67,8 +69,8 @@ export const usePlay = create<Play>((set, get) => {
   return {
     state: game.state, chosen: null, options: [], cursor: null, promoting: null, spoken: '',
 
-    start(fen, limit = null) {
-      game = new Game(newId(), fen, limit)
+    start(fen, limit = null, seats) {
+      game = new Game(newId(), fen, limit, seats)
       set({ state: game.state, chosen: null, options: [], cursor: null, promoting: null, spoken: `New game. ${describe(game.state)}` })
     },
     submit(message) {
@@ -87,7 +89,11 @@ export const usePlay = create<Play>((set, get) => {
       if (game.state !== get().state) set({ state: game.state })
     },
     checkTime() { if (game.checkTime(Date.now())) over() },
-    resign() { game.resign(game.state.turn, Date.now()); if (game.state !== get().state) over() },
+    takeBack() {
+      const me = soloSide(game.state.seats)
+      if (me && game.takeBack(me, Date.now())) set({ state: game.state, chosen: null, options: [], promoting: null, spoken: `Taken back. ${describe(game.state)}` })
+    },
+    resign() { game.resign(soloSide(game.state.seats) ?? game.state.turn, Date.now()); if (game.state !== get().state) over() },
     canTap: (touch) => !!meaning(touch),
     tap(touch) {
       if (get().promoting) return

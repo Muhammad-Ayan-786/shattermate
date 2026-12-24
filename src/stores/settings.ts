@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import type { Limit } from '@/core/types'
+import type { Level, Limit, Side } from '@/core/types'
 
 export type Track = 'all' | 'skyward' | 'shadows-and-dust' | 'aurora'
 export type QualityName = 'low' | 'medium' | 'high'
@@ -15,11 +15,14 @@ type Settings = {
   playing: boolean       // the music runs without end until the player stops it
   track: Track
   limit: Limit | null    // the clock used last
+  level: Level           // the computer played last, and from which side
+  playAs: Side | 'any'
+  takebacks: boolean     // against the computer only
   set: (change: Partial<Omit<Settings, 'set'>>) => void
 }
 
 export const useSettings = create<Settings>()(persist(
-  (set) => ({ quality: 'medium', swing: true, dim: false, sound: .7, music: .5, playing: true, track: 'all', limit: { minutes: 10, add: 0 }, set }),
+  (set) => ({ quality: 'medium', swing: true, dim: false, sound: .7, music: .5, playing: true, track: 'all', limit: { minutes: 10, add: 0 }, level: 'easy', playAs: 'w', takebacks: false, set }),
   { name: 'skygambit.settings', version: 1 },
 ))
 

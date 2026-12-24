@@ -8,7 +8,7 @@ import { EffectsSlider, MusicButton, MusicSlider, TrackChoice } from '@/ui/Sound
 const LEVELS: [QualityName, string][] = [['low', 'Low'], ['medium', 'Medium'], ['high', 'High']]
 
 export function Settings() {
-  const { quality, swing, dim, set } = useSettings(), speed = useView((s) => s.speed)
+  const { quality, swing, dim, takebacks, set } = useSettings(), speed = useView((s) => s.speed)
   const from = (useLocation().state as { from?: string } | null)?.from === '/play/game' ? '/play/game' : '/play'
   useEffect(() => useView.getState().show('menu'), [])
   return (
@@ -20,7 +20,8 @@ export function Settings() {
         <Row name="Sound"><span className="flex w-full wide:w-72 sm:w-72"><EffectsSlider /></span></Row>
         <Row name="Music"><span className="flex w-full wide:w-72 sm:w-72"><MusicSlider /></span></Row>
         <Row name={<MusicButton />}><TrackChoice className="gap-x-5 text-base" /></Row>
-        <Row name="Camera swing" note="Turns the board to whoever moves next"><Switch label="Camera swing" on={swing} change={(on) => set({ swing: on })} /></Row>
+        <Row name="Takebacks" note="Lets you undo a move against the computer"><Switch label="Takebacks" on={takebacks} change={(on) => set({ takebacks: on })} /></Row>
+        <Row name="Camera swing" note="Two players: turns the board to whoever moves next"><Switch label="Camera swing" on={swing} change={(on) => set({ swing: on })} /></Row>
         <Row name="Dim between turns"><Switch label="Dim between turns" on={dim} disabled={!swing} change={(on) => set({ dim: on })} /></Row>
         <details className="text-base text-ivory/70">
           <summary className="flex min-h-11 w-fit cursor-pointer items-center hover:text-ivory">Credits</summary>
@@ -28,6 +29,11 @@ export function Settings() {
             Music: Skyward, Shadows and Dust and Aurora by{' '}
             <a className="underline decoration-gold/60 underline-offset-4" href="https://www.scottbuckley.com.au" target="_blank" rel="noreferrer">Scott Buckley</a>,{' '}
             <a className="underline decoration-gold/60 underline-offset-4" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>. Loudness evened.
+          </p>
+          <p className="pb-3">
+            Computer opponent:{' '}
+            <a className="underline decoration-gold/60 underline-offset-4" href="https://github.com/nmrugg/stockfish.js" target="_blank" rel="noreferrer">Stockfish 19</a>,{' '}
+            <a className="underline decoration-gold/60 underline-offset-4" href={`${import.meta.env.BASE_URL}engine/Copying.txt`} target="_blank" rel="noreferrer">GPL v3</a>.
           </p>
         </details>
       </section>

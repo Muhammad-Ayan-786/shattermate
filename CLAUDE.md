@@ -18,6 +18,8 @@ Cinematic 3D chess for the browser. Requirements, folders, versions and phases a
 - The game state updates at once; animation catches up. An animation must never decide what is legal, or block play for more than 2 seconds.
 - `state` also changes when the clocks stop or start. To notice a move or a new game, compare `state.moves`, not `state`.
 - The layer over the board lets clicks through (`pointer-events-none`). Anything pressable in it needs `pointer-events-auto`.
+- Who plays each side is `state.seats`. The computer is a seat that offers a `MoveMessage`, like any other player; it never moves pieces itself.
+- Panels are centred with the CSS `translate` property, so animations on them use `transform`.
 - Share geometry and materials. No allocations inside the frame loop.
 - Render passes run in `src/scene/passes.ts`: clouds, board reflection, far glass walls, then the scene without glass. The glass bends light using the last two.
 - After changing a shader, check that its code really runs. three.js renames shader parts between versions, and an `#ifdef` on an old name is skipped without an error.
@@ -40,6 +42,7 @@ Cinematic 3D chess for the browser. Requirements, folders, versions and phases a
 - Music by Scott Buckley is CC BY 4.0. The user wants no credit in the Sound panel; it lives in Settings, under Credits, and must stay in the game.
 - Music never ends by itself: the next piece starts before the last one fades. Only the player stops it.
 - When measuring speed, make sure nothing else is drawing the scene, such as an open preview pane.
+- After changing `src/engine/levels.ts`, play the levels against each other: `node tools/match.mjs hard medium 20`.
 
 ## Commands
 - `npm run dev` starts the game at http://localhost:5173. `npm run build` checks the types and makes the finished version.
@@ -56,8 +59,8 @@ Cinematic 3D chess for the browser. Requirements, folders, versions and phases a
 - [x] Phase 2: rules, marks, movement, two players, approved 24 December 2026
 - [x] Phase 3: captures, special moves, sound, music, approved 24 December 2026
 - [x] Phase 4: menu, HUD, clocks, settings, autosave, approved 24 December 2026
-- [ ] Phase 5: computer opponent, **in progress**
-- [ ] Phase 6: Night, Aurora, Marble Hall
+- [x] Phase 5: computer opponent, approved 25 December 2026
+- [ ] Phase 6: Night, Aurora, Marble Hall, in progress
 - [ ] Phase 7: history, replay, analysis, daily puzzle
 - [ ] Phase 8: landing page
 - [ ] Phase 9: phones, quality, tests, speed, release

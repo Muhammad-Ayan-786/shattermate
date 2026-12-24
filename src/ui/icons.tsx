@@ -9,6 +9,7 @@ export const CameraIcon = line(<><path d="M3 7.5h4.2L9 5h6l1.8 2.5H21v11.5H3z" /
 export const SoundIcon = line(<><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" /><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.2 6.5a7.8 7.8 0 0 1 0 11" /></>)
 export const MenuIcon = line(<path d="M4 7h16M4 12h16M4 17h16" />)
 export const BackIcon = line(<path d="M19 12H5M11 18l-6-6 6-6" />)
+export const UndoIcon = line(<path d="M8.5 5 4 9.5 8.5 14M4.5 9.5h9a5.5 5.5 0 0 1 0 11H9" />)
 export const PlayIcon = line(<path d="M8 5.5v13l10.5-6.5z" />)
 export const StopIcon = line(<path d="M7 7h10v10H7z" />)
 
