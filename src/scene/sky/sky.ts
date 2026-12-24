@@ -7,9 +7,9 @@ export const SKY_GLSL = /* glsl */ `
   vec3 duskSky(vec3 d, vec3 sun) {
     float up = max(d.y, 0.0);
     float toSun = max(dot(normalize(vec3(d.x, 0.0, d.z) + 1e-5), normalize(vec3(sun.x, 0.0, sun.z))), 0.0);
-    vec3 zenith  = vec3(0.012, 0.026, 0.036);
-    vec3 middle  = vec3(0.034, 0.072, 0.096);
-    vec3 horizon = mix(vec3(0.085, 0.140, 0.165), vec3(0.62, 0.33, 0.13), pow(toSun, 7.0));
+    vec3 zenith  = vec3(0.011, 0.032, 0.060);
+    vec3 middle  = vec3(0.036, 0.098, 0.160);
+    vec3 horizon = mix(vec3(0.105, 0.205, 0.285), vec3(0.78, 0.44, 0.19), pow(toSun, 7.0));
     vec3 c = mix(middle, zenith, smoothstep(0.08, 0.75, up));
     c = mix(horizon, c, smoothstep(0.0, mix(0.12, 0.17, pow(toSun, 2.0)), up));
     float s = max(dot(d, sun), 0.0);
@@ -20,7 +20,7 @@ export const SKY_GLSL = /* glsl */ `
 
 /* What the glass and the polished stone reflect: dusk sky, dark cloud, ember below,
    and three soft light panels that draw the long highlights seen in the references. */
-export function buildEnvironment(renderer) {
+export function buildEnvironment(renderer: THREE.WebGLRenderer): THREE.Texture {
   const scene = new THREE.Scene()
   const dome = new THREE.Mesh(
     new THREE.SphereGeometry(50, 48, 32),
@@ -43,7 +43,7 @@ export function buildEnvironment(renderer) {
   )
   scene.add(dome)
 
-  const panel = (color, power, w, h, pos) => {
+  const panel = (color: string, power: number, w: number, h: number, pos: [number, number, number]) => {
     const m = new THREE.Mesh(
       new THREE.PlaneGeometry(w, h),
       new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(power), side: THREE.DoubleSide }),
@@ -59,6 +59,6 @@ export function buildEnvironment(renderer) {
   const pmrem = new THREE.PMREMGenerator(renderer)
   const target = pmrem.fromScene(scene, 0.012, 0.1, 100)
   pmrem.dispose()
-  scene.traverse((o) => { o.geometry?.dispose(); o.material?.dispose() })
+  scene.traverse((o) => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); o.material.dispose() } })
   return target.texture
 }

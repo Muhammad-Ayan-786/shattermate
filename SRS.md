@@ -162,15 +162,15 @@ Targets: 60 fps on a normal laptop, at least 30 fps on a mid-range phone.
 | | Low | Medium | High |
 |---|---|---|---|
 | Pixel ratio, at most | 1 | 1.25 | 2 |
-| Glass | Reflections, cheap see-through | Refraction, half size | Refraction, full size |
-| Clouds | Quarter size | Third size | Half size |
-| Board reflection | Reduced | Half size | Three-quarter size |
-| Post-processing | None | Bloom, vignette | Bloom, vignette, depth of field |
+| Glass | Real refraction, third size | Real refraction, half size | Full size, with a slight colour split |
+| Clouds | A fifth of full size | A quarter | Two fifths |
+| Board reflection | Quarter size | Third size | Two-thirds size |
+| Post-processing | None | None | Bloom, depth of field in the close view |
 
 - Auto measures the first seconds and picks a level. The player can always override it.
 - Geometry and materials are shared, shards are instanced and reused, and drawing pauses when the tab is hidden.
 - The 3D scene and the engine load after the first screen, behind a styled loading screen. Without WebGL 2 there is a clear message.
-- Prototype on this laptop (Intel Iris Xe), Medium, headless Chrome: 41 fps at 1920 × 1080 in one run, and 60 fps at 1280 × 800 in a later run. **1080p is below target**, so speed is part of phase 1.
+- Phase 1 on this laptop (Intel Iris Xe), headless Chrome, capped at 60, at 1920 × 1080: Low 60 fps (seat view), Medium 60 fps in all four views, High 39 fps (low view). High at 1280 × 800: 60 fps. No real phone has been measured yet.
 - Only measured numbers are reported.
 
 ## 7. Accessibility

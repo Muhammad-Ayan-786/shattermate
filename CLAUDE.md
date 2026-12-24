@@ -17,6 +17,7 @@ Cinematic 3D chess for the browser. Requirements, folders, versions and phases a
 - Every move is a `MoveMessage` that goes through the core. The scene, HUD, sound and saves only react to state.
 - The game state updates at once; animation catches up. An animation must never decide what is legal, or block play for more than 2 seconds.
 - Share geometry and materials. No allocations inside the frame loop.
+- Render passes run in `src/scene/passes.ts`: clouds, board reflection, far glass walls, then the scene without glass. The glass bends light using the last two.
 - After changing a shader, check that its code really runs. three.js renames shader parts between versions, and an `#ifdef` on an old name is skipped without an error.
 
 ## Look
@@ -30,17 +31,19 @@ Cinematic 3D chess for the browser. Requirements, folders, versions and phases a
 - Look at the result at 1920×1080, 1280×800, 768×1024 and 375×812 before calling it done.
 - Test with real clicks and real touches. A tap that opens a panel can also click what appears under the finger.
 - Test timings in a visible page: a hidden tab slows its timers.
-- `tools/playtest.js` plays random games and compares the board with the rules. Rerun it after any change to movement.
+- `tools/playtest.js` played random games and compared the board with the rules. It is in commit `9569c9c`; bring it back with movement in phase 2 and rerun it after any change to movement.
+- When measuring speed, make sure nothing else is drawing the scene, such as an open preview pane.
 
 ## Commands
-- `npm run dev` starts the game. `npm run build` makes the finished version.
-- `python tools/build_pieces.py` rebuilds the piece shapes, `python tools/build_noise.py` the cloud texture. Both need numpy and scipy; the pieces also need scikit-image and manifold3d.
+- `npm run dev` starts the game at http://localhost:5173. `npm run build` checks the types and makes the finished version.
+- The page takes `?view=seat|low|close|above`, `&side=b` and `&quality=low|medium|high`, for quick comparisons.
+- `python tools/build_pieces.py` rebuilds the piece shapes, `python tools/build_board.py` the frame and stone textures, `python tools/build_noise.py` the cloud texture. All need numpy and scipy; the first two also need scikit-image, manifold3d and Pillow.
 
 ## Progress
 - [x] Prototype committed (`9569c9c`): plain JavaScript, used as a source to port from
 - [x] Phase 0: documents, approved 24 December 2026
-- [ ] Phase 1: look test, **in progress**
-- [ ] Phase 2: rules, marks, movement, two players
+- [x] Phase 1: look test, approved 24 December 2026 (the knight is still a stand-in; the user has not chosen one)
+- [ ] Phase 2: rules, marks, movement, two players, **in progress**
 - [ ] Phase 3: captures, special moves, sound, music
 - [ ] Phase 4: menu, HUD, clocks, settings, autosave
 - [ ] Phase 5: computer opponent

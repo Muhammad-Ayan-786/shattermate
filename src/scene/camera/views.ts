@@ -1,0 +1,37 @@
+import * as THREE from 'three'
+import type { Side, ViewName } from '@/stores/view'
+
+type Pose = { eye: THREE.Vector3; look: THREE.Vector3; fov: number }
+type Spec = { eye: [number, number, number]; look: [number, number, number]; fov: number; fill: number; tall: number }
+
+/* tall: the same for its height, frame included.
+   fill: how much of the picture's width the board may take (over 1 lets it run off the sides) */
+const VIEWS: Record<ViewName, Spec> = {
+  seat: { eye: [0, 7.2, 10.6], look: [0, -.55, .75], fov: 38, fill: .90, tall: .84 },   // a player's own eyes
+  low: { eye: [6.6, 3.5, 10.6], look: [.2, .2, 0], fov: 40, fill: .95, tall: .86 },
+  close: { eye: [1.75, 1.42, 6.9], look: [.1, .72, 2.6], fov: 34, fill: 9, tall: 9 },
+  above: { eye: [0, 14.2, 4.2], look: [0, 0, .12], fov: 38, fill: .94, tall: .84 },
+}
+
+const corner = new THREE.Vector3(), probe = new THREE.PerspectiveCamera()
+
+/* The camera pose for a view, stepped back until the board fits a narrow screen. */
+export function poseFor(name: ViewName, side: Side, aspect: number): Pose {
+  const v = VIEWS[name], look = new THREE.Vector3(...v.look), arm = new THREE.Vector3(...v.eye).sub(look)
+  // a tall screen has height to spare, so look down more and show more of the board
+  if (name === 'seat' && aspect < .9) arm.setLength(1).add(new THREE.Vector3(0, (.9 - aspect) * 1.1, 0)).setLength(12.4)
+  probe.fov = v.fov; probe.aspect = aspect; probe.updateProjectionMatrix()
+  for (let i = 0; i < 60; i++) {
+    probe.position.copy(look).add(arm); probe.lookAt(look); probe.updateMatrixWorld()
+    let reach = 0, height = 0
+    for (const x of [-4.8, 4.8]) for (const z of [-4.8, 4.8]) {
+      reach = Math.max(reach, Math.abs(corner.set(x, 0, z).project(probe).x))
+      height = Math.max(height, Math.abs(corner.set(x, -.9, z).project(probe).y))
+    }
+    if (reach <= v.fill && height <= v.tall) break
+    arm.multiplyScalar(1.03)
+  }
+  const eye = arm.add(look)
+  if (side === 'b') for (const p of [eye, look]) p.set(-p.x, p.y, -p.z)
+  return { eye, look, fov: v.fov }
+}

@@ -16,7 +16,7 @@ from skimage.measure import marching_cubes
 from manifold3d import CrossSection, JoinType, Manifold, Mesh, OpType
 
 OUT = Path(__file__).resolve().parent.parent / "public" / "models" / "pieces.glb"
-SEG = 96          # facets around a turned piece
+SEG = 72          # facets around a turned piece
 CREASE = 38       # degrees; softer edges than this are shaded smooth
 _ADD = OpType.Add
 
@@ -244,7 +244,8 @@ def shaded(m):
     return pos, nor.astype("f4"), tri
 
 
-def write_glb(parts):
+def write_glb(parts, path=OUT):
+    # KHR_mesh_quantization: 16-bit positions and normals, half the size
     blob, views, acc, meshes, nodes = b"", [], [], [], []
     def add(a, target, kind, comp, minmax=False):
         nonlocal blob
@@ -256,17 +257,28 @@ def write_glb(parts):
         acc.append(e)
         return len(acc) - 1
     for name, (p, n, t) in parts.items():
-        prim = dict(attributes=dict(POSITION=add(p, 34962, "VEC3", 5126, True), NORMAL=add(n, 34962, "VEC3", 5126)),
-                    indices=add(t.ravel(), 34963, "SCALAR", 5125))
+        mid, half = (p.max(0) + p.min(0)) / 2, float((p.max(0) - p.min(0)).max() / 2)
+        q = np.zeros((len(p), 4), "<i2"); q[:, :3] = np.round((p - mid) / half * 32767)
+        o = np.zeros((len(n), 4), "<i2"); o[:, :3] = np.round(n * 32767)
+        def packed(a, comp, stride, **more):
+            nonlocal blob
+            views.append(dict(buffer=0, byteOffset=len(blob), byteLength=a.nbytes, byteStride=stride, target=34962))
+            blob += a.tobytes()
+            acc.append(dict(bufferView=len(views) - 1, componentType=comp, normalized=True, count=len(a), type="VEC3", **more))
+            return len(acc) - 1
+        at = packed(q, 5122, 8, min=q[:, :3].min(0).tolist(), max=q[:, :3].max(0).tolist())
+        prim = dict(attributes=dict(POSITION=at, NORMAL=packed(o, 5122, 8)),
+                    indices=add(t.ravel().astype("<u2") if len(p) < 65536 else t.ravel(), 34963, "SCALAR", 5123 if len(p) < 65536 else 5125))
         meshes.append(dict(name=name, primitives=[prim]))
-        nodes.append(dict(name=name, mesh=len(meshes) - 1))
-    doc = dict(asset=dict(version="2.0", generator="skygambit tools/build_pieces.py"), scene=0,
+        nodes.append(dict(name=name, mesh=len(meshes) - 1, translation=mid.tolist(), scale=[half] * 3))
+    doc = dict(asset=dict(version="2.0", generator="skygambit tools"), scene=0,
+               extensionsUsed=["KHR_mesh_quantization"], extensionsRequired=["KHR_mesh_quantization"],
                scenes=[dict(nodes=list(range(len(nodes))))], nodes=nodes, meshes=meshes,
                accessors=acc, bufferViews=views, buffers=[dict(byteLength=len(blob))])
     js = json.dumps(doc, separators=(",", ":")).encode()
     js += b" " * (-len(js) % 4)
-    OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_bytes(struct.pack("<4sII", b"glTF", 2, 28 + len(js) + len(blob)) + struct.pack("<I4s", len(js), b"JSON") + js
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(struct.pack("<4sII", b"glTF", 2, 28 + len(js) + len(blob)) + struct.pack("<I4s", len(js), b"JSON") + js
                     + struct.pack("<I4s", len(blob), b"BIN\0") + blob)
 
 
