@@ -1,0 +1,199 @@
+# Skygambit: requirements and design
+
+Version 1. A cinematic 3D chess game for the browser, with no backend.
+Working rules and progress live in `CLAUDE.md`. Credits and licences live in `CREDITS.md`.
+
+## 1. Where the project stands
+
+A prototype already exists (commit `9569c9c`). It was built before this plan, in plain JavaScript and three.js.
+It is a source to port from, not the final structure.
+
+| Phase | Already in the prototype | Still missing |
+|---|---|---|
+| 0 Documents | – | Both files (this phase) |
+| 1 Look test | Block board, six modelled pieces, glass and obsidian, volumetric dusk clouds, ember glow, camera views | The chosen stack; carved frame, lit coordinates, gold inlay, frosted white marble; mist over the edges; true refraction; your choice of knight |
+| 2 Play | All rules, legal-move marks, movement, promotion, two-player camera turn, keyboard play | TypeScript port, ember capture rings, last-move trail, pulsing check, swing setting, handoff dim |
+| 3 Captures and sound | A simple shatter; castling, en passant and promotion move correctly | Lunge, freeze, cracks, slow motion, skip, ghost shards, all sound and music |
+| 4 Menu and HUD | Status line, new game | Everything else |
+| 5 to 8 | – | Everything |
+| 9 Release | Phone and tablet framing, three manual quality levels, a random-game test | Everything else |
+
+**The first unfinished phase is 0, then 1.** Phases 2 and 3 have a head start but count as unfinished.
+
+## 2. Decisions
+
+Where your plan, the Stitch designs, the pictures and the prototype disagree, this is what will be built. The plan wins.
+
+1. **Stack:** the app moves to TypeScript, React and React Three Fiber in phase 1. Piece shapes, cloud and stone shaders, and the rules layer are ported, not rewritten from nothing.
+2. **three.js 0.187.0, not 0.188.0.** The current post-processing package does not support 0.188 yet.
+3. **Board:** a carved frame with softly lit coordinates and thin gold inlay. Picture 1 has no frame; it still sets the mood, the clouds and the edge glow.
+4. **Difficulty:** Easy, Medium, Hard. The Stitch screen shows five levels.
+5. **Quality:** Low, Medium, High, plus Auto. The Stitch screen also shows Ultra.
+6. **Takebacks:** only against the computer, off by default. The prototype's Undo leaves the two-player game.
+7. **Stitch screens** set layout, menus, fonts and colours only. Their board, pieces, chess positions and web-hosted pictures are never used.
+8. **Knight:** you choose from two or three open-licence models in phase 1. Nothing is downloaded before you agree.
+
+## 3. Features
+
+### 3.1 Scene
+- Thick slab: frosted white marble and polished black stone, gold inlay, carved frame, lit coordinates, warm glow spilling into the clouds, mist curling over the edges.
+- One side is clear glass with real refraction and reflections, the other polished obsidian. They must be easy to tell apart in every theme and from every seat.
+- Pawn, rook, bishop, queen and king are modelled in code. The knight is a chosen model.
+- Themes, with the same board and pieces: Dusk Clouds (default), Night, Aurora, Ruined Marble Hall.
+- Colours: obsidian #0B0B0D, ivory #EDE6D6, antique gold #C6A15B, ember #E0702F (sparingly). No purple, indigo, neon or gradient text. Blue only in the sky.
+
+### 3.2 Play
+- Modes: Play Computer, Two Players, Daily Puzzle.
+- Full rules: castling, en passant, promotion, check, checkmate, stalemate, too few pieces, threefold repetition, fifty moves. The game declares every draw itself.
+- Extra endings: resignation, and running out of time. Time out is a draw if the opponent cannot possibly mate.
+- Tap to select, tap to move. Drag orbits, pinch or wheel zooms, "Reset view" returns to the seat. The keyboard can play a whole game. Phones work in portrait and landscape.
+- Seats: each player sees the board from their own side. In two-player games the camera glides in an arc after each move, with an optional short dim. Against the computer it stays with the human.
+- Clocks: Untimed, Blitz 5+0, Rapid 10+0, Custom (1 to 180 minutes, 0 to 60 seconds added per move).
+- Computer: Easy, Medium, Hard, with clearly different strength. A beginner can beat Easy.
+
+### 3.3 Feedback
+- Gold rings on legal squares, ember rings on captures, a faint last-move trail, a red pulse and deep hit on check.
+- Pieces lift and glide, knights hop. Castling, en passant and promotion are all animated.
+- Captures: lunge, freeze, cracks (obsidian glows orange inside, glass flashes white), shatter, shards fly into the clouds, small shake. Major pieces get a slow-motion beat.
+- A capture never blocks the next move for more than 2 seconds, and a click skips it.
+- Taken pieces rest beside the board as small ghostly shards.
+- Sound effects generated in code where that sounds good. Calm ambient music from a track you approve. Separate volumes.
+
+### 3.4 Pages
+| Route | Page | Design file |
+|---|---|---|
+| `/` | Landing: live board, flight through clouds, slow-motion capture, four themes, Play Now | 01, 02 |
+| `/play` | Main menu: the floating board itself, camera drifting | 03, 08 |
+| `/play/new` | Setup: difficulty, clock, theme | 04 |
+| `/play/game` | The game, HUD and game over | 05, 06, 09 |
+| `/puzzle` | Daily puzzle | none, follows 05 |
+| `/history`, `/history/:id` | Saved games, resume, replay, analysis | none, follows 03 and 05 |
+| `/settings` | Quality, sound, music, theme, takebacks, camera swing, handoff dim | 07 |
+
+One 3D scene stays mounted behind every page, so moving between pages is a camera move and not a reload.
+
+### 3.5 Saves
+- Autosave after every move, on this device only. A refresh returns to the same position, clocks included.
+- History keeps finished and unfinished games. Unfinished games can be resumed.
+- Replay steps or plays through a game with a free camera. Analysis adds an evaluation and the best move.
+- Daily puzzles: a bundled set of at least 366 from the CC0 Lichess database, chosen by the date.
+
+## 4. Architecture
+
+The rule that matters most: **the game does not know that 3D exists.** Moves are small messages, so an online player can be added in version 2 without a rewrite.
+
+```ts
+type MoveMessage = {
+  v: 1
+  gameId: string
+  ply: number                      // rejects repeats and out-of-order moves
+  by: 'w' | 'b'
+  from: Square
+  to: Square
+  promotion?: 'q' | 'r' | 'b' | 'n'
+  sentAt: number
+  clock?: { w: number; b: number } // milliseconds left
+}
+
+interface Seat {                   // human, computer, and later a network player
+  requestMove(state: GameState, signal: AbortSignal): Promise<MoveMessage>
+}
+```
+
+A seat offers a message. The core checks it with chess.js, applies it and publishes the new state.
+The scene, HUD, sound and autosave each react to that. None of them can change a game directly.
+
+### Folders
+```
+design/            Stitch screens and reference pictures (reference only)
+public/            models, textures, engine, audio
+src/
+  app/             routes, layout, loading screen, WebGL fallback
+  core/            rules, clocks, messages, game records. Plain TypeScript: no React, no three.js
+  seats/           human, computer
+  engine/          Stockfish worker and difficulty levels
+  scene/           React Three Fiber
+    board/  pieces/  sky/  effects/  camera/  themes/
+  audio/           generated effects, music
+  stores/          game, settings and view state (zustand)
+  storage/         saves (idb-keyval), with versioned records
+  pages/           landing, menu, setup, game, puzzle, history, settings
+  ui/              shared controls
+  styles/
+tests/
+  unit/            vitest
+  e2e/             Playwright
+tools/             model, texture and puzzle builders
+```
+
+## 5. Dependencies
+
+Latest stable versions and their stated requirements, checked in the npm registry on 24 December 2026. Exact versions are pinned when installed.
+
+| Purpose | Package | Version | Licence |
+|---|---|---|---|
+| Language | typescript | 7.1.2 | Apache-2.0 |
+| App | react, react-dom | 19.3.1 | MIT |
+| Build | vite, @vitejs/plugin-react | 8.4.6, 6.4.0 | MIT |
+| Styling | tailwindcss, @tailwindcss/vite | 4.3.5 | MIT |
+| Routes | react-router | 8.5.5 | MIT |
+| 3D | **three, @types/three** | **0.187.0** | MIT |
+| 3D in React | @react-three/fiber, @react-three/drei | 9.8.2, 10.7.9 | MIT |
+| Effects | @react-three/postprocessing, postprocessing | 3.2.2, 6.39.6 | MIT, Zlib |
+| State, saves | zustand, idb-keyval | 5.1.1, 6.3.0 | MIT, Apache-2.0 |
+| Rules | chess.js | 1.4.0 | BSD-2-Clause |
+| Computer | stockfish (lite, single-threaded) | 19.0.2 | **GPL-3.0** |
+| Motion | gsap, motion | 3.15.1, 15.0.3 | GSAP standard (free), MIT |
+| Sound | howler | 2.2.4 | MIT |
+| Testing | vitest, @playwright/test, lighthouse | 5.1.2, 1.66.1, 13.9.1 | MIT, Apache-2.0, Apache-2.0 |
+| Measuring | stats-gl | 4.2.3 | MIT |
+
+- A trial install of this set resolved without conflicts. drei otherwise brings in a second, older three.js, so `package.json` gets an override that keeps a single copy.
+- React Router needs Node 22.22 or newer. This computer has 24.18.
+- React Three Fiber supports React below 19.4, so React stays on 19.3.
+- The engine is about 1.9 MB and needs no special hosting. Only that build is shipped, and it loads when a computer game or analysis starts.
+- React Bits components are copied in only where they fit a design. Their licence (MIT with Commons Clause) allows use in an app but not reselling the components.
+- **Stockfish is GPL v3.** What that requires is explained before anything is published, in phase 9.
+
+## 6. Performance
+
+Targets: 60 fps on a normal laptop, at least 30 fps on a mid-range phone.
+
+| | Low | Medium | High |
+|---|---|---|---|
+| Pixel ratio, at most | 1 | 1.25 | 2 |
+| Glass | Reflections, cheap see-through | Refraction, half size | Refraction, full size |
+| Clouds | Quarter size | Third size | Half size |
+| Board reflection | Reduced | Half size | Three-quarter size |
+| Post-processing | None | Bloom, vignette | Bloom, vignette, depth of field |
+
+- Auto measures the first seconds and picks a level. The player can always override it.
+- Geometry and materials are shared, shards are instanced and reused, and drawing pauses when the tab is hidden.
+- The 3D scene and the engine load after the first screen, behind a styled loading screen. Without WebGL 2 there is a clear message.
+- Prototype on this laptop (Intel Iris Xe), Medium, headless Chrome: 41 fps at 1920 × 1080 in one run, and 60 fps at 1280 × 800 in a later run. **1080p is below target**, so speed is part of phase 1.
+- Only measured numbers are reported.
+
+## 7. Accessibility
+- The whole game works by keyboard, and moves are announced to screen readers.
+- The system's reduced-motion setting shortens the camera swing, shake and slow motion.
+- No state is shown by colour alone: captures use a different ring shape as well as ember.
+
+## 8. Phases and what you check
+
+Each phase ends with how to run it, what to look at, and a stop until you approve. An approved phase is then committed.
+
+| # | Phase | Done when |
+|---|---|---|
+| 0 | Documents | You approve this file and `CLAUDE.md` |
+| 1 | Look test, no game logic | You approve the board, all pieces, clouds, light and camera. You have chosen a knight. Speed is measured |
+| 2 | Rules, marks, movement, two players | Two people can finish a game; every draw type is tested; random games match the rules |
+| 3 | Captures, special moves, sound, music | Captures follow 3.3, can be skipped, and never block beyond 2 seconds. You have approved the music |
+| 4 | Menu, HUD, clocks, settings, autosave | Screens match the designs; a refresh resumes the game; settings persist |
+| 5 | Computer opponent | Hard beats Medium and Medium beats Easy over a measured match; the screen never freezes while it thinks |
+| 6 | Night, Aurora, Marble Hall | Both sides are easy to tell apart in all four; speed is measured in each |
+| 7 | History, replay, analysis, daily puzzle | Games can be resumed, replayed and analysed; the puzzle changes daily |
+| 8 | Landing page | Scrolling plays the full sequence; the first screen appears before the 3D loads |
+| 9 | Phones, quality, tests, speed, release | Targets measured; tests pass; Stockfish's licence duties explained; deployed free on Cloudflare Pages, only after you say so |
+
+## 9. Not in version 1
+Online play, accounts, a backend, rankings, chat, chess variants.
