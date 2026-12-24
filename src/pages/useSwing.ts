@@ -22,7 +22,7 @@ export function useSwing(): number {
       }, delay)
     }
     const stopPlay = usePlay.subscribe((now, was) => {
-      if (now.state === was.state) return
+      if (now.state.moves === was.state.moves) return              // only the clocks changed
       if (now.state.id !== was.state.id) { clearTimeout(timer); useView.getState().face(now.state.turn) }
       else if (useSettings.getState().swing) face(LATEST)
     })

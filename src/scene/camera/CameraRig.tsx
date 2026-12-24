@@ -5,9 +5,10 @@ import * as THREE from 'three'
 import type { OrbitControls as Controls } from 'three-stdlib'
 import { useView } from '@/stores/view'
 import { calm } from '../calm'
-import { poseFor } from './views'
+import { shake } from '../shake'
+import { poseFor, type Pose } from './views'
 
-type Flight = { t: number; time: number; a0: number; a1: number; r0: number; r1: number; y0: number; y1: number; eye1: THREE.Vector3; look0: THREE.Vector3; look1: THREE.Vector3; fov0: number; fov1: number }
+type Flight = { t: number; time: number; a0: number; a1: number; r0: number; r1: number; y0: number; y1: number; eye1: THREE.Vector3; look0: THREE.Vector3; look1: THREE.Vector3; fov0: number; fov1: number; slide0: Pose['slide']; slide1: Pose['slide'] }
 const ease = (t: number) => (t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2)
 
 /* Orbit and zoom by hand, and smooth arcs round the board when the view or the player changes. */
@@ -15,6 +16,7 @@ export function CameraRig() {
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera
   const aspect = useThree((s) => s.size.width / s.size.height)
   const { view, side, asked } = useView()
+  const slide = useRef<Pose['slide']>([0, 0]), swayed = useRef(0)      // how far the picture is slid aside, and how far the menu has drifted
   const controls = useRef<Controls>(null), flight = useRef<Flight | null>(null), before = useRef({ side, asked, aspect: 0 })
 
   useEffect(() => {
@@ -22,15 +24,15 @@ export function CameraRig() {
     const placed = before.current.aspect !== aspect        // first picture, or the window changed shape
     const turned = before.current.side !== side
     // the next player keeps the angle and distance in use now, seen from their own side
-    const now = flight.current ? { eye: flight.current.eye1, look: flight.current.look1, fov: flight.current.fov1 } : { eye: camera.position, look: c.target, fov: camera.fov }
+    const now = flight.current ? { eye: flight.current.eye1, look: flight.current.look1, fov: flight.current.fov1, slide: flight.current.slide1 } : { eye: camera.position, look: c.target, fov: camera.fov, slide: slide.current }
     // (unless a swing was stopped by hand halfway, which would leave everyone on the wrong side from then on)
     const seated = now.eye.z > 0 === (before.current.side === 'w')
     const keep = turned && !placed && seated && before.current.asked === asked
     const over = (p: THREE.Vector3) => new THREE.Vector3(-p.x, p.y, -p.z)
-    const to = keep ? { eye: over(now.eye), look: over(now.look), fov: now.fov } : poseFor(view, side, aspect)
+    const to = keep ? { eye: over(now.eye), look: over(now.look), fov: now.fov, slide: now.slide } : poseFor(view, side, aspect)
     before.current = { side, asked, aspect }
     if (placed) {
-      flight.current = null
+      flight.current = null; swayed.current = 0; slide.current = to.slide
       camera.position.copy(to.eye); c.target.copy(to.look); camera.fov = to.fov
       camera.updateProjectionMatrix(); c.update()
       return
@@ -41,8 +43,9 @@ export function CameraRig() {
     flight.current = {
       t: 0, time: calm() ? .01 : turned ? 2 : 1.6, a0, a1: a0 + turn,
       r0: Math.hypot(camera.position.x, camera.position.z), r1: Math.hypot(to.eye.x, to.eye.z), y0: camera.position.y, y1: to.eye.y,
-      eye1: to.eye, look0: c.target.clone(), look1: to.look, fov0: camera.fov, fov1: to.fov,
+      eye1: to.eye, look0: c.target.clone(), look1: to.look, fov0: camera.fov, fov1: to.fov, slide0: slide.current, slide1: to.slide,
     }
+    swayed.current = 0
   }, [view, side, asked, aspect, camera])
 
   // looking round by hand stops the camera's own movement; a plain click does not
@@ -58,15 +61,36 @@ export function CameraRig() {
     return () => { dom.removeEventListener('pointerdown', down); dom.removeEventListener('pointermove', move); dom.removeEventListener('wheel', wheel); removeEventListener('pointerup', up) }
   }, [dom])
 
-  useFrame((_, dt) => {
+  /* The picture slides aside to make room for text, and slides a little when it shakes. The camera itself does not move for either. */
+  const place = (dt: number, time: number) => {
+    let [x, y] = slide.current
+    if (shake.now > .01) {
+      shake.now *= Math.exp(-dt * 7)
+      x += Math.sin(time * 71) * shake.now * .009 / camera.aspect; y += Math.sin(time * 83 + 1) * shake.now * .009
+    } else shake.now = 0
+    const { clientWidth: w, clientHeight: h } = dom
+    if (x || y) camera.setViewOffset(w, h, -x * w, -y * h, w, h)
+    else if (camera.view?.enabled) camera.clearViewOffset()
+  }
+
+  useFrame(({ clock }, dt) => {
     const f = flight.current
-    if (!f) return
+    if (!f) {
+      if (view === 'menu' && !calm()) {                       // the menu's board drifts slowly from side to side
+        swayed.current += Math.min(dt, .05)
+        camera.position.applyAxisAngle(camera.up, Math.cos(swayed.current * .11) * .11 * .30 * Math.min(dt, .05))
+      }
+      place(dt, clock.elapsedTime)
+      return
+    }
     f.t = Math.min(1, f.t + Math.min(dt, .05) / f.time)
     const k = ease(f.t), a = f.a0 + (f.a1 - f.a0) * k, r = f.r0 + (f.r1 - f.r0) * k
     camera.position.set(Math.sin(a) * r, f.y0 + (f.y1 - f.y0) * k, Math.cos(a) * r)
     controls.current!.target.lerpVectors(f.look0, f.look1, k)
     camera.fov = f.fov0 + (f.fov1 - f.fov0) * k
+    slide.current = [f.slide0[0] + (f.slide1[0] - f.slide0[0]) * k, f.slide0[1] + (f.slide1[1] - f.slide0[1]) * k]
     camera.updateProjectionMatrix()
+    place(dt, clock.elapsedTime)
     if (f.t === 1) flight.current = null
   }, -2)
 

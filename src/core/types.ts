@@ -14,7 +14,7 @@ export type MoveMessage = {
   to: Square
   promotion?: Promotion
   sentAt: number
-  clock?: { w: number; b: number }  // milliseconds left
+  clock?: Clock
 }
 
 /* A move that was played, with everything needed to show it. */
@@ -29,8 +29,11 @@ export type PlayedMove = {
   castle?: { from: Square; to: Square }     // the rook's part of castling
 }
 
-export type DrawReason = 'stalemate' | 'too-few-pieces' | 'threefold' | 'fifty-moves'
-export type Result = { kind: 'checkmate'; winner: Side } | { kind: 'draw'; reason: DrawReason }
+export type Limit = { minutes: number; add: number }      // add: seconds gained with every move
+export type Clock = Record<Side, number>                  // milliseconds left
+
+export type DrawReason = 'stalemate' | 'too-few-pieces' | 'threefold' | 'fifty-moves' | 'time'
+export type Result = { kind: 'checkmate' | 'resigned' | 'time'; winner: Side } | { kind: 'draw'; reason: DrawReason }
 
 export type GameState = {
   id: string
@@ -40,6 +43,9 @@ export type GameState = {
   moves: readonly PlayedMove[]
   check: Square | null              // where the king in check stands
   result: Result | null
+  limit: Limit | null               // null: no clocks
+  clock: Clock | null               // what each side had left when `since` began
+  since: number | null              // when the side to move began losing time; null while the clocks stand still
 }
 
 /* One square a piece may go to. */

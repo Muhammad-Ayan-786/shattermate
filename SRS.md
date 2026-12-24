@@ -73,7 +73,8 @@ Where your plan, the Stitch designs, the pictures and the prototype disagree, th
 One 3D scene stays mounted behind every page, so moving between pages is a camera move and not a reload.
 
 ### 3.5 Saves
-- Autosave after every move, on this device only. A refresh returns to the same position, clocks included.
+- Autosave after every move, on this device only. A refresh returns to the same position, clocks included. The clocks stand still while the page is closed, hidden or behind the menu.
+- The game in progress and the settings are kept in localStorage, which still works while a page is closing. History will use idb-keyval.
 - History keeps finished and unfinished games. Unfinished games can be resumed.
 - Replay steps or plays through a game with a free camera. Analysis adds an evaluation and the best move.
 - Daily puzzles: a bundled set of at least 366 from the CC0 Lichess database, chosen by the date.
@@ -173,6 +174,7 @@ Targets: 60 fps on a normal laptop, at least 30 fps on a mid-range phone.
 - Phase 1 on this laptop (Intel Iris Xe), headless Chrome, capped at 60, at 1920 × 1080: Low 60 fps (seat view), Medium 60 fps in all four views, High 39 fps (low view). High at 1280 × 800: 60 fps. No real phone has been measured yet.
 - Phase 2, same laptop and method, 1920 × 1080, seat view, standing still / while a piece is taken and the camera swings: Low 60 / 60 fps, Medium 60 / 57 fps, High 36 / 33 fps with one 100 ms frame. No real phone has been measured yet.
 - Phase 3, same laptop and method, standing still / while a queen breaks and the camera swings: Low 60 / 60 fps, Medium 60 / 60 fps, High 34 / 34 fps. Longest capture 1.9 seconds (a pawn takes a rook and becomes a queen); a pawn capture takes 1.0.
+- Phase 4, same laptop and method, later the same day: Low 53 / 48 fps, Medium 52 / 43 fps, High 26 / 23 fps. The laptop was slower by then: the finished phase 3 and phase 4 versions, measured in turn on Medium, both gave 40 to 58 fps.
 - Only measured numbers are reported.
 
 ## 7. Accessibility
@@ -196,6 +198,7 @@ Each phase ends with how to run it, what to look at, and a stop until you approv
 | 7 | History, replay, analysis, daily puzzle | Games can be resumed, replayed and analysed; the puzzle changes daily |
 | 8 | Landing page | Scrolling plays the full sequence; the first screen appears before the 3D loads |
 | 9 | Phones, quality, tests, speed, release | Targets measured; tests pass; Stockfish's licence duties explained; deployed free on Cloudflare Pages, only after you say so |
+| 10 | Opening: the glass king slides in from one side and the obsidian king from the other, both in full 3D. They clash in the middle, a big blast, and the game opens out of it. Replaces the plain loading screen | You approve it. It can be skipped, and is calm when the system asks for less motion |
 
 ## 9. Not in version 1
 Online play, accounts, a backend, rankings, chat, chess variants.

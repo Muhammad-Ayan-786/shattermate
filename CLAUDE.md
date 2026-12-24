@@ -16,6 +16,8 @@ Cinematic 3D chess for the browser. Requirements, folders, versions and phases a
 - `src/core` is plain TypeScript. It never imports React, three.js or anything from `src/scene`.
 - Every move is a `MoveMessage` that goes through the core. The scene, HUD, sound and saves only react to state.
 - The game state updates at once; animation catches up. An animation must never decide what is legal, or block play for more than 2 seconds.
+- `state` also changes when the clocks stop or start. To notice a move or a new game, compare `state.moves`, not `state`.
+- The layer over the board lets clicks through (`pointer-events-none`). Anything pressable in it needs `pointer-events-auto`.
 - Share geometry and materials. No allocations inside the frame loop.
 - Render passes run in `src/scene/passes.ts`: clouds, board reflection, far glass walls, then the scene without glass. The glass bends light using the last two.
 - After changing a shader, check that its code really runs. three.js renames shader parts between versions, and an `#ifdef` on an old name is skipped without an error.
@@ -32,18 +34,20 @@ Cinematic 3D chess for the browser. Requirements, folders, versions and phases a
 - Test with real clicks and real touches. A tap that opens a panel can also click what appears under the finger.
 - Test timings in a visible page: a hidden tab slows its timers.
 - `tools/playtest.js` plays random games and compares the board with the rules. Rerun it after any change to movement: with the dev server running, enter `(await import('/tools/playtest.js')).run()` in the browser console.
-- `window.skygambit` (pieces, game store, camera) exists only on the dev server, for tests.
+- `window.skygambit` (pieces, game store, settings, camera) exists only on the dev server, for tests.
 - Test 3D pages one browser at a time for speed or pictures: several at once can make the graphics card drop a page.
 - Sound effects are made in `src/audio/synth.ts` from maths. Claude cannot hear them: measure them, and ask the user how they sound.
-- Music by Scott Buckley is CC BY 4.0: the credit in the Sound panel must stay, wherever that panel moves to.
+- Music by Scott Buckley is CC BY 4.0. The user wants no credit in the Sound panel; it lives in Settings, under Credits, and must stay in the game.
+- Music never ends by itself: the next piece starts before the last one fades. Only the player stops it.
 - When measuring speed, make sure nothing else is drawing the scene, such as an open preview pane.
 
 ## Commands
 - `npm run dev` starts the game at http://localhost:5173. `npm run build` checks the types and makes the finished version.
 - `npm test` runs the rules and tap tests. `npm run dev:pane` (port 5178, its own cache) is for Claude's preview, so it never blocks `npm run dev`.
-- The page takes `?view=seat|low|close|above`, `&side=b` and `&quality=low|medium|high`, for quick comparisons.
+- `/play/game` takes `?view=seat|low|close|above`, `&side=b` and `&quality=low|medium|high`, for quick comparisons. The quality is remembered.
 - `python tools/build_pieces.py` rebuilds the piece shapes, `python tools/build_board.py` the frame and stone textures, `python tools/build_noise.py` the cloud texture. All need numpy and scipy; the first two also need scikit-image, manifold3d and Pillow.
 - `python tools/build_shards.py` cuts the pieces into the chunks they break into (`shards.glb`). Rerun it whenever a piece's shape changes, the knight included.
+- `python tools/build_icons.py` traces the small piece icons (`src/ui/outlines.ts`). Rerun it after the same changes.
 
 ## Progress
 - [x] Prototype committed (`9569c9c`): plain JavaScript, used as a source to port from
@@ -51,9 +55,10 @@ Cinematic 3D chess for the browser. Requirements, folders, versions and phases a
 - [x] Phase 1: look test, approved 24 December 2026 (the knight is still a stand-in; the user has not chosen one)
 - [x] Phase 2: rules, marks, movement, two players, approved 24 December 2026
 - [x] Phase 3: captures, special moves, sound, music, approved 24 December 2026
-- [ ] Phase 4: menu, HUD, clocks, settings, autosave, **in progress**
-- [ ] Phase 5: computer opponent
+- [x] Phase 4: menu, HUD, clocks, settings, autosave, approved 24 December 2026
+- [ ] Phase 5: computer opponent, **in progress**
 - [ ] Phase 6: Night, Aurora, Marble Hall
 - [ ] Phase 7: history, replay, analysis, daily puzzle
 - [ ] Phase 8: landing page
 - [ ] Phase 9: phones, quality, tests, speed, release
+- [ ] Phase 10: opening, two kings clash (the user's idea, after everything else)

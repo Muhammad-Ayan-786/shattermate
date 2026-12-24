@@ -1,0 +1,32 @@
+import { useEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router'
+import { SIDE } from '@/core/words'
+import { usePlay } from '@/stores/game'
+
+/* The menu inside a game. The clocks stand still while it is open. */
+export function GameMenu({ open, close, rematch }: { open: boolean; close: () => void; rematch: () => void }) {
+  const box = useRef<HTMLDialogElement>(null), go = useNavigate(), { state, resign } = usePlay(), over = !!state.result
+  const [sure, setSure] = useState(false)
+  useEffect(() => {
+    const d = box.current!
+    if (open && !d.open) { setSure(false); d.showModal() }
+    if (!open && d.open) d.close()
+  }, [open])
+  const item = 'min-h-12 w-full border-b border-gold/25 text-left text-lg text-ivory/85 transition-colors last:border-0 hover:text-ivory disabled:text-ivory/40'
+  return (
+    <dialog
+      ref={box} aria-labelledby="game-menu" onClose={close} onClick={(e) => { if (e.target === e.currentTarget) close() }}
+      className="smoked m-auto w-80 p-0 text-ivory backdrop:bg-obsidian/55"
+    >
+      <div className="px-9 pt-7 pb-5 short:pt-3 short:pb-2">
+        <h2 id="game-menu" className="mb-3 font-title text-3xl short:mb-1 short:text-2xl">{over ? 'Game over' : 'Paused'}</h2>
+        <button type="button" className={item} onClick={close}>{over ? 'Look at the board' : 'Continue'}</button>
+        {over && <button type="button" className={item} onClick={() => { close(); rematch() }}>Rematch</button>}
+        <button type="button" className={item} onClick={() => go('/play/new')}>New game</button>
+        <button type="button" className={item} onClick={() => go('/settings', { state: { from: '/play/game' } })}>Settings</button>
+        {!over && <button type="button" className={item} disabled={!state.moves.length} onClick={() => { if (sure) { close(); resign() } else setSure(true) }}>{sure ? `Yes, ${SIDE[state.turn]} resigns` : 'Resign'}</button>}
+        <button type="button" className={item} onClick={() => go('/play')}>Main menu</button>
+      </div>
+    </dialog>
+  )
+}

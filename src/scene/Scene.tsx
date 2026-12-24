@@ -3,6 +3,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Bloom, DepthOfField, EffectComposer, ToneMapping } from '@react-three/postprocessing'
 import { ToneMappingMode } from 'postprocessing'
 import * as THREE from 'three'
+import { useSettings } from '@/stores/settings'
 import { useView } from '@/stores/view'
 import { Board } from './board/Board'
 import { Marks } from './board/Marks'
@@ -18,7 +19,7 @@ import { buildEnvironment, SUN } from './sky/sky'
 const noiseReady = loadNoise()
 
 export default function Scene() {
-  const name = useView((s) => s.quality), quality = QUALITY[name]
+  const name = useSettings((s) => s.quality), quality = QUALITY[name]
   const [life, setLife] = useState(0)
   return (
     <Canvas

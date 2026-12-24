@@ -2,23 +2,28 @@ import * as THREE from 'three'
 import type { Side } from '@/core/types'
 import type { ViewName } from '@/stores/view'
 
-type Pose = { eye: THREE.Vector3; look: THREE.Vector3; fov: number }
-type Spec = { eye: [number, number, number]; look: [number, number, number]; fov: number; fill: number; tall: number }
+export type Pose = { eye: THREE.Vector3; look: THREE.Vector3; fov: number; slide: [number, number] }
+type Spec = { eye: [number, number, number]; look: [number, number, number]; fov: number; fill: number; tall: number; slide?: [number, number]; upright?: Partial<Spec> }
 
 /* tall: the same for its height, frame included.
+   slide: moves the finished picture right and down, as a share of the screen, to leave room for text
+   upright: what changes on a screen taller than it is wide
    fill: how much of the picture's width the board may take (over 1 lets it run off the sides) */
 const VIEWS: Record<ViewName, Spec> = {
   seat: { eye: [0, 9.6, 8.8], look: [0, -.55, .42], fov: 38, fill: .90, tall: .84 },   // a player leaning in: high enough that no pawn hides the middle of the square behind it
   low: { eye: [6.6, 3.5, 10.6], look: [.2, .2, 0], fov: 40, fill: .95, tall: .86 },
   close: { eye: [1.75, 1.42, 6.9], look: [.1, .72, 2.6], fov: 34, fill: 9, tall: 9 },
   above: { eye: [0, 14.2, 4.2], look: [0, 0, .12], fov: 38, fill: .94, tall: .84 },
+  menu: { eye: [-7.4, 5.6, 9.4], look: [0, -.2, 0], fov: 36, fill: .60, tall: .80, slide: [.185, .02], upright: { fill: 1.18, slide: [0, -.13] } },
+  setup: { eye: [-3.4, 2.5, 8.6], look: [-.4, .55, 1.6], fov: 34, fill: 9, tall: 9, slide: [-.17, .04], upright: { slide: [0, -.24] } },
+  end: { eye: [4.6, 3.5, 10.6], look: [0, .2, 0], fov: 38, fill: 1.0, tall: .9, slide: [0, .17], upright: { fill: 1.1, slide: [0, .12] } },
 }
 
 const corner = new THREE.Vector3(), probe = new THREE.PerspectiveCamera()
 
 /* The camera pose for a view, stepped back until the board fits a narrow screen. */
 export function poseFor(name: ViewName, side: Side, aspect: number): Pose {
-  const v = VIEWS[name], look = new THREE.Vector3(...v.look), arm = new THREE.Vector3(...v.eye).sub(look)
+  const spec = VIEWS[name], v = aspect < 1.15 ? { ...spec, ...spec.upright } : spec, look = new THREE.Vector3(...v.look), arm = new THREE.Vector3(...v.eye).sub(look)
   // a tall screen has height to spare, so look down more and show more of the board
   if (name === 'seat' && aspect < .9) arm.setLength(1).add(new THREE.Vector3(0, (.9 - aspect) * 1.1, 0)).setLength(12.4)
   probe.fov = v.fov; probe.aspect = aspect; probe.updateProjectionMatrix()
@@ -34,5 +39,5 @@ export function poseFor(name: ViewName, side: Side, aspect: number): Pose {
   }
   const eye = arm.add(look)
   if (side === 'b') for (const p of [eye, look]) p.set(-p.x, p.y, -p.z)
-  return { eye, look, fov: v.fov }
+  return { eye, look, fov: v.fov, slide: v.slide ?? [0, 0] }
 }

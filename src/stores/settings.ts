@@ -1,15 +1,28 @@
 import { create } from 'zustand'
+import { persist } from 'zustand/middleware'
+import type { Limit } from '@/core/types'
 
 export type Track = 'all' | 'skyward' | 'shadows-and-dust' | 'aurora'
+export type QualityName = 'low' | 'medium' | 'high'
 
-/* The player's choices. They are remembered between visits from phase 4. */
+/* The player's choices, remembered between visits. */
 type Settings = {
+  quality: QualityName
   swing: boolean         // in two-player games the camera goes round to whoever moves next
   dim: boolean           // the screen darkens for a moment while it does
   sound: number          // loudness of the effects, 0 to 1
   music: number          // loudness of the music, 0 to 1
+  playing: boolean       // the music runs without end until the player stops it
   track: Track
+  limit: Limit | null    // the clock used last
   set: (change: Partial<Omit<Settings, 'set'>>) => void
 }
 
-export const useSettings = create<Settings>((set) => ({ swing: true, dim: false, sound: .7, music: .5, track: 'all', set }))
+export const useSettings = create<Settings>()(persist(
+  (set) => ({ quality: 'medium', swing: true, dim: false, sound: .7, music: .5, playing: true, track: 'all', limit: { minutes: 10, add: 0 }, set }),
+  { name: 'skygambit.settings', version: 1 },
+))
+
+// ?quality= on the address, for comparing the levels
+const asked = new URLSearchParams(location.search).get('quality')
+if (asked === 'low' || asked === 'medium' || asked === 'high') useSettings.setState({ quality: asked })

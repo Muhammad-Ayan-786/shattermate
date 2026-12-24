@@ -28,7 +28,7 @@ type Flight = {
   land: (() => void) | null
 }
 /* Moments the sounds, the shaking and the splinters follow. */
-export type Moment = 'lift' | 'go' | 'land' | 'crack' | 'break' | 'promote'
+export type Moment = 'lift' | 'go' | 'land' | 'crack' | 'break' | 'promote' | 'fall'
 export type Look = { plain: THREE.Material; cracked: THREE.Material }
 const inOut = (t: number) => (t < .5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2)
 
@@ -41,6 +41,7 @@ export class PieceSet {
   pace = 1                 // below 1 in slow motion; the splinters follow it too
   private moving = new Map<Piece, Flight>()
   private growing = new Map<Piece, { t: number; pawn: Piece }>()
+  private falling: { king: Piece; t: number; x: number; z: number; far: number } | null = null
   private held: Piece | null = null
   private restless = true
   private slow = 0
@@ -67,7 +68,7 @@ export class PieceSet {
 
   setPosition(fen: string) {
     this.chunks.reset()
-    this.white.clear(); this.black.clear(); this.at.clear(); this.moving.clear(); this.growing.clear(); this.held = null; this.slow = 0
+    this.white.clear(); this.black.clear(); this.at.clear(); this.moving.clear(); this.growing.clear(); this.held = null; this.slow = 0; this.falling = null
     fen.split(' ')[0].split('/').forEach((row, r) => {
       let file = 0
       for (const ch of row) {
@@ -119,6 +120,21 @@ export class PieceSet {
     this.restless = true
   }
 
+  /* The beaten king tips over, towards the most open side. */
+  topple(white: boolean) {
+    if (this.falling) return
+    const found = [...this.at].find(([, p]) => p.kind === 'k' && p.white === white)
+    if (!found) return
+    const [square, king] = found, x = placeX(square), z = placeZ(square)
+    const free = (dx: number, dz: number, n: number) => {
+      const [a, b] = [x + dx * n, z + dz * n]
+      return Math.abs(a) < 4 && Math.abs(b) < 4 && ![...this.at.keys()].some((s) => Math.abs(placeX(s) - a) < .5 && Math.abs(placeZ(s) - b) < .5)
+    }
+    const ways = [[-1, 0], [1, 0], [0, 1], [0, -1]].map(([dx, dz]) => ({ x: dx, z: dz, room: !free(dx, dz, 1) ? 0 : free(dx, dz, 2) ? 2 : 1 }))
+    const way = ways.sort((a, b) => b.room - a.room || (x * a.x + z * a.z) - (x * b.x + z * b.z))[0]
+    this.falling = { king, t: 0, x: way.x, z: way.z, far: [.20, 1.0, 1.62][way.room] }      // with no room it leans on its neighbour
+  }
+
   /* Returns true while anything that casts a shadow may have moved. */
   update(real: number): boolean {
     if (this.warm >= 0) this.rehearse()
@@ -127,9 +143,11 @@ export class PieceSet {
     this.slow = Math.max(0, this.slow - real)
     const dt = real * this.pace
     this.chunks.update(dt)
+    if (this.falling && this.falling.t < 1) this.fall(this.falling, dt)
     if (!this.busy && !this.restless) return false
     this.restless = false
     for (const p of this.at.values()) {
+      if (p === this.falling?.king) continue
       const want = p === this.held ? HELD : 0, gap = want - p.lift
       if (!gap || this.moving.has(p)) continue
       p.lift = Math.abs(gap) < .001 ? want : p.lift + gap * Math.min(1, dt * 14)
@@ -146,6 +164,19 @@ export class PieceSet {
       g.pawn.mesh.scale.set(.4 + .6 * down, down, .4 + .6 * down)
     }
     return true
+  }
+
+  private fall(f: NonNullable<PieceSet['falling']>, dt: number) {
+    const { king } = f, { mesh } = king
+    f.t = calm() ? 1 : Math.min(1, f.t + dt / 1.15)
+    // slow to start, quick to land, and one small bounce
+    const down = Math.min(1, f.t / .78), bounce = f.t > .78 ? Math.sin((f.t - .78) / .22 * Math.PI) * .07 : 0
+    const a = f.far * (down ** 2.6 - bounce), r = RADIUS.k * .96, back = r * (1 - Math.cos(a))
+    if (f.t >= .78 && (f.t - dt / 1.15 < .78 || calm())) this.tell('fall', king)
+    const spot = [...this.at].find(([, p]) => p === king)![0]
+    mesh.position.set(placeX(spot) + f.x * back, REST + r * Math.sin(a), placeZ(spot) + f.z * back)
+    mesh.quaternion.setFromAxisAngle(this.axis.set(f.z, 0, -f.x), a)
+    this.restless = true
   }
 
   private advance(p: Piece, f: Flight, dt: number) {

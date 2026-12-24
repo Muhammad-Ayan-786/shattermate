@@ -1,110 +1,103 @@
-import { Component, lazy, Suspense, useEffect, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { Curtain } from '@/app/Curtain'
-import { startSound } from '@/audio/sound'
-import { hasWebGL2 } from '@/app/webgl'
-import { describe } from '@/core/words'
+import { useCallback, useEffect, useState } from 'react'
+import { useNavigate } from 'react-router'
+import { timeLeft } from '@/core/clock'
+import { describeEnd } from '@/core/words'
 import { usePlay } from '@/stores/game'
-import { useSettings } from '@/stores/settings'
-import { useView, type QualityName } from '@/stores/view'
-import { Pick } from '@/ui/Pick'
+import { PLAY_VIEW, useView } from '@/stores/view'
+import { Action } from '@/ui/controls'
+import { GameMenu } from '@/ui/GameMenu'
+import { Hud } from '@/ui/Hud'
 import { Promotion } from '@/ui/Promotion'
-import { Volume } from '@/ui/Volume'
 import { useSwing } from './useSwing'
 
-const Scene = lazy(() => import('@/scene/Scene'))
-const LEVELS: [QualityName, string][] = [['low', 'Low'], ['medium', 'Medium'], ['high', 'High']]
 const STEPS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }
 
-/* Two players on one screen. The bar along the bottom is plain on purpose: the designed HUD comes in phase 4. */
+/* Two players on one screen. */
 export function Game() {
-  const [able] = useState(hasWebGL2)
-  const ready = useView((s) => s.ready), spoken = usePlay((s) => s.spoken)
-  const handover = useSwing()
-  useEffect(startSound, [])
-  if (!able) return <Curtain open={false} problem="This browser cannot show 3D graphics. Please update it, or turn on hardware acceleration in its settings." />
+  const spoken = usePlay((s) => s.spoken), state = usePlay((s) => s.state)
+  const [menu, setMenu] = useState(false), [seen, setSeen] = useState<string | null>(null)       // the game whose ending has been looked past
+  const handover = useSwing(), ended = useEnding()
+  const showEnd = ended && seen !== state.id
+  useClocks(menu)
+
+  useEffect(() => {
+    const { face, show } = useView.getState(), { state } = usePlay.getState()
+    face(state.turn); show(PLAY_VIEW)
+  }, [])
+  useEffect(() => { if (showEnd) useView.getState().show('end') }, [showEnd])
+  useEffect(() => {
+    const press = (e: KeyboardEvent) => {
+      if (e.target !== document.body && (e.target as HTMLElement).id !== 'board') return         // a button or panel has the keyboard
+      const { step, press, cancel, chosen, cursor } = usePlay.getState()
+      if (STEPS[e.key]) step(...STEPS[e.key])
+      else if (e.key === 'Enter' || e.key === ' ') press()
+      else if (e.key === 'Escape') { if (chosen || cursor) cancel(); else setMenu(true) }
+      else return
+      e.preventDefault()
+    }
+    addEventListener('keydown', press)
+    return () => removeEventListener('keydown', press)
+  }, [])
+
+  const rematch = useCallback(() => {
+    const { state, start } = usePlay.getState()
+    start(undefined, state.limit)
+    useView.getState().show(PLAY_VIEW)
+  }, [])
+  const look = () => { setSeen(state.id); useView.getState().show('seat') }
   return (
-    <main className="relative h-dvh">
+    <main className="pointer-events-none absolute inset-0">
       <h1 className="sr-only">Skygambit</h1>
-      <Guard>
-        <div
-          className="absolute inset-0 touch-none" role="application" tabIndex={0} onKeyDown={keys}
-          aria-label="Chess board. Arrow keys move the marker, Enter picks up and puts down, Escape cancels."
-        >
-          <Suspense fallback={null}><Scene /></Suspense>
-        </div>
-        {/* darker corners, as a lens would give */}
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_52%,rgb(5_8_12/.62)_128%)]" />
-        {handover > 0 && <div key={handover} className="pointer-events-none absolute inset-0 animate-[handover_2s_ease-in-out_both] bg-obsidian" />}
-        <Status />
-        <Bar />
-        <Promotion />
-        <p className="sr-only" aria-live="polite">{spoken}</p>
-        <Curtain open={ready} />
-      </Guard>
+      {handover > 0 && <div key={handover} className="absolute inset-0 animate-[handover_2s_ease-in-out_both] bg-obsidian" />}
+      {showEnd ? <Ending rematch={rematch} look={look} /> : <Hud onMenu={() => setMenu(true)} />}
+      <Promotion />
+      <GameMenu open={menu} close={() => setMenu(false)} rematch={rematch} />
+      <p className="sr-only" aria-live="polite">{spoken}</p>
     </main>
   )
 }
 
-function keys(e: KeyboardEvent) {
-  const { step, press, cancel } = usePlay.getState()
-  if (STEPS[e.key]) step(...STEPS[e.key])
-  else if (e.key === 'Enter' || e.key === ' ') press()
-  else if (e.key === 'Escape') cancel()
-  else return
-  e.preventDefault()
-}
-
-function Status() {
-  const state = usePlay((s) => s.state)
-  return (
-    <p className={`lifted pointer-events-none absolute inset-x-0 top-0 px-6 pt-[max(1.25rem,env(safe-area-inset-top))] text-center ${state.result ? 'font-title text-3xl' : 'text-lg'}`}>
-      {describe(state)}
-    </p>
-  )
-}
-
-function Bar() {
-  const { quality, speed, show, setQuality } = useView(), { swing, dim, set } = useSettings()
-  return (
-    <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-wrap items-end justify-between gap-x-10 px-6 pb-[max(.75rem,env(safe-area-inset-bottom))] text-[15px] sm:px-10">
-      {/* on a phone held sideways the controls stand at the sides, clear of the board */}
-      <div className="flex flex-wrap gap-x-6 [@media(max-height:480px)]:flex-col [@media(max-height:480px)]:items-start">
-        <NewGame />
-        <Pick onClick={() => show('seat')}>Reset view</Pick>
-        <Pick on={swing} onClick={() => set({ swing: !swing })}>Swing</Pick>
-        <Pick on={dim} disabled={!swing} className="disabled:opacity-40" onClick={() => set({ dim: !dim })}>Dim</Pick>
-      </div>
-      <div className="flex flex-wrap items-center gap-x-5 sm:gap-x-6 [@media(max-height:480px)]:flex-col [@media(max-height:480px)]:items-end" role="group" aria-label="Quality and sound">
-        {LEVELS.map(([name, label]) => <Pick key={name} on={quality === name} onClick={() => setQuality(name)}>{label}</Pick>)}
-        <Volume />
-        {speed && <span className="lifted w-14 text-right tabular-nums">{speed.fps} fps</span>}
-      </div>
-    </div>
-  )
-}
-
-/* Starting over loses the game in progress, so it asks for a second press. */
-function NewGame() {
-  const state = usePlay((s) => s.state), start = usePlay((s) => s.start)
-  const [sure, setSure] = useState(false)
-  useEffect(() => { setSure(false) }, [state])
+/* The clocks run only while the game is in front of the players: not behind a menu, another tab or the loading screen. */
+function useClocks(held: boolean) {
+  const ready = useView((s) => s.ready), state = usePlay((s) => s.state)
   useEffect(() => {
-    if (!sure) return
-    const t = setTimeout(() => setSure(false), 3500)
+    const { run } = usePlay.getState()
+    const see = () => run(ready && !held && !document.hidden), leave = () => run(false)
+    see()
+    document.addEventListener('visibilitychange', see); addEventListener('pagehide', leave); addEventListener('pageshow', see)
+    return () => { document.removeEventListener('visibilitychange', see); removeEventListener('pagehide', leave); removeEventListener('pageshow', see); leave() }
+  }, [ready, held, state.id])
+  useEffect(() => {
+    if (state.since === null) return
+    const t = setTimeout(() => usePlay.getState().checkTime(), timeLeft(state, state.turn, Date.now()) + 5)
     return () => clearTimeout(t)
-  }, [sure])
-  return (
-    <Pick className="min-w-[5.6rem] text-left" onClick={() => (state.moves.length && !state.result && !sure ? setSure(true) : start())}>
-      {sure ? 'Start over?' : 'New game'}
-    </Pick>
-  )
+  }, [state])
 }
 
-class Guard extends Component<{ children: ReactNode }, { failed: boolean }> {
-  state = { failed: false }
-  static getDerivedStateFromError() { return { failed: true } }
-  componentDidCatch(error: Error) { console.error(error) }
-  render() {
-    return this.state.failed ? <Curtain open={false} problem="The scene could not be loaded. Check your connection and reload the page." /> : this.props.children
-  }
+/* True a moment after the last piece has come to rest, so the ending is seen before it is named. */
+function useEnding() {
+  const { id, result, moves } = usePlay((s) => s.state), still = useView((s) => s.settled) >= moves.length
+  const [shown, setShown] = useState<string | null>(null)
+  useEffect(() => {
+    if (!result || !still) return
+    const t = setTimeout(() => setShown(id), 1500)
+    return () => clearTimeout(t)
+  }, [id, result, still])
+  return !!result && shown === id
+}
+
+function Ending({ rematch, look }: { rematch: () => void; look: () => void }) {
+  const state = usePlay((s) => s.state), go = useNavigate(), [title, line] = describeEnd(state)
+  const quiet = 'lifted min-h-12 border-b border-gold/60 px-1 text-lg transition-colors hover:border-gold'
+  return (
+    <section aria-labelledby="ending" className="arrive absolute inset-x-0 top-0 flex h-1/2 flex-col items-center justify-center bg-[linear-gradient(to_bottom,rgb(11_11_13/.6),transparent)] px-6 pt-6 text-center">
+      <h2 id="ending" className="lifted font-title text-[clamp(3.4rem,min(11vw,17vh),8rem)] leading-none">{title}</h2>
+      <p className="lifted mt-4 text-xl short:mt-1 short:text-base">{line}</p>
+      <div className="pointer-events-auto mt-8 flex flex-wrap items-center justify-center gap-x-8 gap-y-2 short:mt-2">
+        <Action onClick={rematch}>Rematch</Action>
+        <button type="button" className={quiet} onClick={look}>See the board</button>
+        <button type="button" className={quiet} onClick={() => go('/play')}>Main menu</button>
+      </div>
+    </section>
+  )
 }

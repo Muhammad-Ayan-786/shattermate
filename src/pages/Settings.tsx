@@ -1,0 +1,45 @@
+import { useEffect, type ReactNode } from 'react'
+import { useLocation } from 'react-router'
+import { useSettings, type QualityName } from '@/stores/settings'
+import { useView } from '@/stores/view'
+import { Back, Choices, Switch } from '@/ui/controls'
+import { EffectsSlider, MusicButton, MusicSlider, TrackChoice } from '@/ui/SoundControls'
+
+const LEVELS: [QualityName, string][] = [['low', 'Low'], ['medium', 'Medium'], ['high', 'High']]
+
+export function Settings() {
+  const { quality, swing, dim, set } = useSettings(), speed = useView((s) => s.speed)
+  const from = (useLocation().state as { from?: string } | null)?.from === '/play/game' ? '/play/game' : '/play'
+  useEffect(() => useView.getState().show('menu'), [])
+  return (
+    <main className="absolute inset-0 bg-obsidian/45">
+      <Back to={from}>{from === '/play/game' ? 'Back to the game' : 'Back'}</Back>
+      <section aria-labelledby="settings" className="smoked arrive absolute overflow-y-auto px-6 pt-7 pb-4 text-lg wide:top-1/2 wide:left-[7.5vw] wide:max-h-[calc(100dvh-9rem)] wide:w-[min(40rem,85vw)] wide:-translate-y-1/2 wide:px-12 wide:pt-10 tall:inset-x-4 tall:top-20 tall:max-h-[calc(100dvh-6rem)] sm:tall:inset-x-16 sm:tall:px-12 short:max-h-[calc(100dvh-4rem)] short:translate-y-[calc(-50%+1.4rem)] short:pt-4">
+        <h1 id="settings" className="mb-3 font-title text-5xl leading-none short:text-3xl">Settings</h1>
+        <Row name="Graphics quality" note={speed ? `${speed.fps} frames a second now` : undefined}><Choices label="Graphics quality" value={quality} options={LEVELS} change={(q) => set({ quality: q })} /></Row>
+        <Row name="Sound"><span className="flex w-full wide:w-72 sm:w-72"><EffectsSlider /></span></Row>
+        <Row name="Music"><span className="flex w-full wide:w-72 sm:w-72"><MusicSlider /></span></Row>
+        <Row name={<MusicButton />}><TrackChoice className="gap-x-5 text-base" /></Row>
+        <Row name="Camera swing" note="Turns the board to whoever moves next"><Switch label="Camera swing" on={swing} change={(on) => set({ swing: on })} /></Row>
+        <Row name="Dim between turns"><Switch label="Dim between turns" on={dim} disabled={!swing} change={(on) => set({ dim: on })} /></Row>
+        <details className="text-base text-ivory/70">
+          <summary className="flex min-h-11 w-fit cursor-pointer items-center hover:text-ivory">Credits</summary>
+          <p className="pb-3">
+            Music: Skyward, Shadows and Dust and Aurora by{' '}
+            <a className="underline decoration-gold/60 underline-offset-4" href="https://www.scottbuckley.com.au" target="_blank" rel="noreferrer">Scott Buckley</a>,{' '}
+            <a className="underline decoration-gold/60 underline-offset-4" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>. Loudness evened.
+          </p>
+        </details>
+      </section>
+    </main>
+  )
+}
+
+function Row({ name, note, children }: { name: ReactNode; note?: string; children: ReactNode }) {
+  return (
+    <div className="flex min-h-14 flex-wrap items-center justify-between gap-x-8 border-b border-gold/25 py-1.5">
+      <div>{name}{note && <p className="text-sm text-ivory/65">{note}</p>}</div>
+      {children}
+    </div>
+  )
+}

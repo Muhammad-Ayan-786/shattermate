@@ -1,7 +1,8 @@
 import { create } from 'zustand'
 import { Game } from '@/core/game'
-import type { GameState, MoveMessage, Option, Promotion, Square } from '@/core/types'
+import type { GameState, Limit, MoveMessage, Option, Promotion, Square } from '@/core/types'
 import { describe, describeMove, PIECE, SIDE } from '@/core/words'
+import { loadGame } from '@/storage/saves'
 import { useView } from './view'
 
 /* What was under the pointer: every piece along the line of sight, nearest first, and the stone behind them. */
@@ -14,8 +15,11 @@ type Play = {
   cursor: Square | null
   promoting: { from: Square; to: Square } | null
   spoken: string                      // read aloud by screen readers
-  start: (fen?: string) => void
+  start: (fen?: string, limit?: Limit | null) => void
   submit: (message: MoveMessage) => boolean
+  run: (ticking: boolean) => void     // lets the clocks go, or holds them
+  checkTime: () => void
+  resign: () => void
   tap: (touch: Touch) => void
   canTap: (touch: Touch) => boolean
   promote: (kind: Promotion | null) => void
@@ -24,8 +28,10 @@ type Play = {
   cancel: () => void
 }
 
+export const unfinished = ({ moves, result }: GameState) => moves.length > 0 && !result
+
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 10)
-let game = new Game(newId())
+let game = loadGame() ?? new Game(newId())
 
 export const usePlay = create<Play>((set, get) => {
   const mine = (square: Square | null) => !!square && game.pieceAt(square)?.side === game.state.turn
@@ -50,6 +56,8 @@ export const usePlay = create<Play>((set, get) => {
     const { id, moves, turn } = game.state
     get().submit({ v: 1, gameId: id, ply: moves.length, by: turn, from, to, sentAt: Date.now(), ...(promotion && { promotion }) })
   }
+  /* The game ended without a move. */
+  const over = () => set({ state: game.state, chosen: null, options: [], promoting: null, spoken: describe(game.state) })
   function go(to: Square) {
     const from = get().chosen!
     if (get().options.find((o) => o.to === to)!.promotes) set({ promoting: { from, to } })
@@ -59,17 +67,27 @@ export const usePlay = create<Play>((set, get) => {
   return {
     state: game.state, chosen: null, options: [], cursor: null, promoting: null, spoken: '',
 
-    start(fen) {
-      game = new Game(newId(), fen)
+    start(fen, limit = null) {
+      game = new Game(newId(), fen, limit)
       set({ state: game.state, chosen: null, options: [], cursor: null, promoting: null, spoken: `New game. ${describe(game.state)}` })
     },
     submit(message) {
       const answer = game.play(message)
-      if (!answer.ok) { console.warn(`Move refused: ${answer.reason}`); return false }
+      if (!answer.ok) {
+        if (game.state.result && !get().state.result) over()          // time had already run out
+        else console.warn(`Move refused: ${answer.reason}`)
+        return false
+      }
       const { state } = answer
       set({ state, chosen: null, options: [], promoting: null, spoken: `${describeMove(state.moves.at(-1)!)}. ${describe(state)}` })
       return true
     },
+    run(ticking) {
+      game.run(ticking, Date.now())
+      if (game.state !== get().state) set({ state: game.state })
+    },
+    checkTime() { if (game.checkTime(Date.now())) over() },
+    resign() { game.resign(game.state.turn, Date.now()); if (game.state !== get().state) over() },
     canTap: (touch) => !!meaning(touch),
     tap(touch) {
       if (get().promoting) return

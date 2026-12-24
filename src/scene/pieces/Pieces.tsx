@@ -4,8 +4,10 @@ import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { usePlay } from '@/stores/game'
 import { sound } from '@/audio/sound'
+import { useSettings } from '@/stores/settings'
 import { useView } from '@/stores/view'
 import { calm } from '../calm'
+import { shake } from '../shake'
 import { Shards } from '../effects/shards'
 import { Taken } from '../effects/Taken'
 import { shapesOf } from '../models'
@@ -23,7 +25,6 @@ export function Pieces({ passes, quality }: { passes: Passes; quality: Quality }
   const glass = useMemo<Look>(() => ({
     plain: glassMaterial(passes.glass, { spread: quality.spread }), cracked: glassMaterial(passes.glass, { spread: quality.spread, crack: cracks[0] }),
   }), [passes, quality.spread, cracks])
-  const shake = useRef(0)
   const [set, shards, ghosts] = useMemo(() => {
     const shards = new Shards(), chunks = shapesOf(broken)
     const set = new PieceSet({ ...shapesOf(model), ...chunks }, broken.scene.userData.seeds, glass, { plain: obsidianMaterial(), cracked: obsidianMaterial(cracks[1]) }, cracks)
@@ -32,13 +33,14 @@ export function Pieces({ passes, quality }: { passes: Passes; quality: Quality }
       const at = { pan: position.x * (useView.getState().side === 'w' ? .11 : -.11), low: p.white ? 1 : .8 }
       if (what === 'go') { if (p.kind === 'n' || set.capturing) sound('rush', at) }
       else if (what === 'break') sound(p.white ? 'glass' : 'stone', at)
+      else if (what === 'fall') sound('land', { ...at, low: at.low * .72 })
       else if (what === 'land') sound('land', { ...at, low: at.low * (1.12 - RADIUS[p.kind] * .5) })
       else if (what !== 'lift') sound(what, at)
       if (what === 'break' && major) sound('boom', { pan: at.pan })
       if (what === 'break' && !calm()) {
         shards.burst(geometry, p.white, position, push)
         shards.light(position, p.white ? '#dfe6f2' : '#ff6a1e', major ? 5.5 : 4, p.white ? .8 : 1.2)
-        shake.current = major ? 1 : .6
+        shake.now = major ? 1 : .6
       }
       if (what === 'promote') shards.light(position, '#ffc36a', 3.4)
     }
@@ -51,7 +53,7 @@ export function Pieces({ passes, quality }: { passes: Passes; quality: Quality }
   useLayoutEffect(() => { passes.white = set.white; passes.black = set.black }, [passes, set])
   useEffect(() => { set.useGlass(glass); return () => { glass.plain.dispose(); glass.cracked.dispose() } }, [set, glass])
   useEffect(() => usePlay.subscribe((now, was) => {
-    if (now.state !== was.state) {
+    if (now.state.moves !== was.state.moves) {
       const next = now.state.id === was.state.id && now.state.moves.length === was.state.moves.length + 1
       if (next) set.play(now.state.moves.at(-1)!)
       else set.setPosition(now.state.fen)
@@ -62,26 +64,20 @@ export function Pieces({ passes, quality }: { passes: Passes; quality: Quality }
 
   const gl = useThree((s) => s.gl), camera = useThree((s) => s.camera)
   const ground = useRef<(set: PieceSet) => void>(null)
-  useFrame(({ clock }, dt) => {
+  useFrame((_, dt) => {
     dt = Math.min(dt, .05)
     if (set.update(dt)) { gl.shadowMap.needsUpdate = true; ground.current?.(set) }
     shards.update(dt * set.pace)
     if (!set.busy) {
       const { moves, check, result } = usePlay.getState().state, { settled } = useView.getState()
+      if (result && result.kind !== 'draw') set.topple(result.winner === 'b')
       if (settled !== moves.length) {
         useView.setState({ settled: moves.length })
-        if (moves.length > settled) { if (result) sound(result.kind === 'checkmate' ? 'mate' : 'draw'); else if (check) sound('check') }
+        if (moves.length > settled) { if (result && result.kind !== 'resigned') sound(result.kind === 'checkmate' ? 'mate' : 'draw'); else if (check) sound('check') }
       }
     }
-    // a small shake: the picture slides a little, the camera itself never moves
-    const cam = camera as THREE.PerspectiveCamera
-    if (shake.current > .01) {
-      shake.current *= Math.exp(-dt * 7)
-      const { width, height } = gl.domElement, a = shake.current * height * .009, t = clock.elapsedTime
-      cam.setViewOffset(width, height, Math.sin(t * 71) * a, Math.sin(t * 83 + 1) * a, width, height)
-    } else if (shake.current) { shake.current = 0; cam.clearViewOffset() }
   })
-  useEffect(() => { if (import.meta.env.DEV) Object.assign(window, { skygambit: { set, play: usePlay, camera, gl } }) }, [set, camera, gl])
+  useEffect(() => { if (import.meta.env.DEV) Object.assign(window, { skygambit: { set, play: usePlay, settings: useSettings, camera, gl } }) }, [set, camera, gl])
 
   return (
     <>

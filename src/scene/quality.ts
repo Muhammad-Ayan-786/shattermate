@@ -1,4 +1,4 @@
-import type { QualityName } from '@/stores/view'
+import type { QualityName } from '@/stores/settings'
 
 export type Quality = {
   pixels: number          // highest pixel ratio
