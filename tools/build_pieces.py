@@ -3,16 +3,12 @@
 Shapes follow the reference pictures in design/ (classic Staunton glass set).
 One board square is 1 unit. Each piece stands on y = 0; the knight looks along +x.
 
-Run:  python tools/build_pieces.py      (needs numpy, scipy, scikit-image, manifold3d)
+Run:  python tools/build_pieces.py      (needs numpy, scipy, manifold3d)
 """
-import json, struct, sys
+import json, struct
 from pathlib import Path
 import numpy as np
 from scipy.interpolate import CubicSpline
-from scipy.ndimage import gaussian_filter
-from scipy.spatial import cKDTree
-from skimage.draw import polygon as fill
-from skimage.measure import marching_cubes
 from manifold3d import CrossSection, JoinType, Manifold, Mesh, OpType
 
 OUT = Path(__file__).resolve().parent.parent / "public" / "models" / "pieces.glb"
@@ -120,115 +116,12 @@ def king():
 
 
 # ---------- the knight ----------
-def smoothstep(a, b, x):
-    t = np.clip((x - a) / (b - a), 0, 1)
-    return t * t * (3 - 2 * t)
-
-
-def curve(p, n=40):
-    return np.array(spline(p, n))
-
-
 def knight():
-    outline = [
-        [(.225, .20), (.250, .33), (.232, .46), (.165, .59), (.103, .69), (.088, .752)],               # chest, throat
-        [(.088, .752), (.122, .735), (.172, .702), (.222, .668), (.266, .640), (.300, .632)],          # jaw, chin
-        [(.300, .632), (.328, .648), (.334, .676), (.357, .694), (.384, .730), (.380, .782)],          # lips, muzzle
-        [(.380, .782), (.338, .862), (.285, .945), (.232, 1.02), (.185, 1.082), (.120, 1.125)],        # nose, brow
-        [(.120, 1.125), (.030, 1.142), (-.070, 1.115), (-.165, 1.035), (-.232, .91), (-.268, .76),
-         (-.278, .60), (-.268, .44), (-.262, .32), (-.275, .20)],                                      # crest, back
-    ]
-    q = np.vstack([curve(c) for c in outline])
-    s = 0.0068
-    xs, ys, zs = np.arange(-.36, .46, s), np.arange(.18, 1.36, s), np.arange(0, .30, s)
-    X, Y = np.meshgrid(xs, ys, indexing="ij")
-
-    # signed distance to the side outline, measured against a dense polyline so it has no stair-steps
-    closed = np.vstack([q, q[:1]])
-    seg = np.hypot(*np.diff(closed, axis=0).T)
-    d = np.r_[0, np.cumsum(seg)]
-    keep = np.r_[True, seg > 1e-9]
-    t = np.linspace(0, d[-1], 9000)
-    dense = np.c_[np.interp(t, d[keep], closed[keep, 0]), np.interp(t, d[keep], closed[keep, 1])]
-    dist = cKDTree(dense).query(np.c_[X.ravel(), Y.ravel()])[0].reshape(X.shape)
-    inside = np.zeros(X.shape, bool)
-    r, c = fill((dense[:, 0] - xs[0]) / s, (dense[:, 1] - ys[0]) / s, X.shape)
-    inside[r, c] = True
-    dep = gaussian_filter(np.where(inside, dist, -dist), 1.1)
-
-    ss = smoothstep
-    head = ss(.00, .15, X) * ss(.60, .74, Y)
-    width = .232 - .105 * ss(.36, 1.0, Y)
-    width = width * (1 - head) + head * (.138 - .060 * ss(.13, .34, X) - .030 * ss(.95, 1.10, Y))
-    reach = .225 - .120 * head - .070 * ss(.75, 1.05, Y) * (1 - head)
-    u = np.minimum(dep / reach, 1)
-    u = np.where(u > .55, .55 + .45 * (1 - np.exp(-(u - .55) / .45 * 1.25)) / (1 - np.exp(-1.25)), u)
-
-    def blob(cx, cy, sx, sy, a=0.0):
-        dx, dy = X - cx, Y - cy
-        return np.exp(-((dx * np.cos(a) + dy * np.sin(a)) / sx) ** 2 - ((-dx * np.sin(a) + dy * np.cos(a)) / sy) ** 2)
-
-    def groove(pts, w):
-        return np.exp(-(cKDTree(curve(pts, 60)).query(np.c_[X.ravel(), Y.ravel()])[0].reshape(X.shape) / w) ** 2)
-
-    h = .034 * blob(.120, .838, .070, .088)                                                   # cheek
-    h += -.034 * blob(.212, .955, .044, .026, -.95) + .030 * blob(.210, .952, .021, .017, -.95)   # socket, eye
-    h += .022 * blob(.196, 1.000, .055, .015, -.85)                                          # brow
-    h += .012 * blob(.262, .845, .070, .014, -1.0)                                           # face bone
-    h += .020 * blob(.345, .765, .035, .040, -.8) - .034 * blob(.350, .775, .017, .011, -1.1)  # nostril
-    h += -.036 * groove([(.375, .690), (.318, .700), (.262, .727), (.222, .757)], .0105)      # mouth
-    h += .012 * groove([(.330, .662), (.290, .672), (.250, .700)], .016)                      # lower lip
-    h += -.034 * groove([(.092, .748), (.052, .820), (.048, .910), (.082, 1.005), (.120, 1.06)], .017)  # jaw line
-    h += -.014 * groove([(.02, .60), (.06, .48), (.10, .36)], .035)                           # neck hollow
-
-    # mane: overlapping carved locks that follow the crest
-    crest = curve(outline[4], 60)
-    dc, ic = cKDTree(crest).query(np.c_[X.ravel(), Y.ravel()])
-    dc, arc = dc.reshape(X.shape), np.r_[0, np.cumsum(np.hypot(*np.diff(crest, axis=0).T))][ic].reshape(X.shape)
-    mw = .118 * ss(.03, .16, arc) * (1 - .30 * ss(.75, 1.05, arc)) + 1e-4
-    phase = (arc + dc * .75) / .082
-    saw = phase - np.floor(phase)
-    lock = np.sin(np.pi * np.clip(saw, 0, 1) ** .72) ** .55
-    band = (1 - ss(mw * .80, mw, dc)) * ss(.03, .10, arc) * (1 - ss(1.02, 1.10, arc))
-    mane = band * (.040 * lock - .014)
-    h = gaussian_filter(h, .8) + gaussian_filter(mane, .7)
-
-    fade = np.clip(u * 2.2, 0, 1)
-    rim = np.clip(1 - u, 0, None)
-    Z = np.abs(zs)[None, None]
-    zz = np.maximum(Z - (h * fade)[..., None], 0)
-    field = (1 - np.sqrt((zz / width[..., None]) ** 2 + (rim ** 1.12)[..., None] ** 2 + 1e-6)) * .16
-
-    # ears: two leaf shapes, scooped at the front, blended into the poll
-    X3, Y3, Z3 = np.meshgrid(xs, ys, zs, indexing="ij")
-    base, tip = np.array([.088, 1.085, .058]), np.array([.128, 1.300, .088])
-    ax = tip - base
-    L = np.linalg.norm(ax)
-    ax /= L
-    P = np.stack([X3 - base[0], Y3 - base[1], Z3 - base[2]], -1)
-    k = P @ ax
-    rel = P - k[..., None] * ax
-    prof = .050 * np.sqrt(np.clip(1 - np.clip(k / L, -.6, 1) ** 2, 0, 1)) * (1 - .25 * np.clip(k / L, 0, 1))
-    er = np.sqrt((rel[..., 0] / 1.15) ** 2 + rel[..., 1] ** 2 + (rel[..., 2] / .80) ** 2)
-    ear = np.minimum(prof - er, L - k)
-    sc = np.sqrt((X3 - (.140 + (Y3 - 1.10) * .16)) ** 2 + ((Z3 - (.066 + (Y3 - 1.10) * .16)) * 1.15) ** 2) - .027 * ss(1.335, 1.16, Y3)
-    ear = np.minimum(ear, sc + .012 * ss(1.15, 1.10, Y3))
-    m = .018
-    w = np.clip(.5 + .5 * (ear - field) / m, 0, 1)
-    field = field * (1 - w) + ear * w + m * w * (1 - w)
-
-    field = np.concatenate([field[:, :, :0:-1], field], 2)
-    field = gaussian_filter(field, .75)
-    field[:, 0, :] = -1                                  # close the bottom
-    field = np.pad(field, 1, constant_values=-1)
-    v, f, _, _ = marching_cubes(field, 0)
-    v = (v - 1) * s + [xs[0], ys[0], -zs[-1]]
-    body = Manifold(Mesh(vert_properties=v.astype("f4"), tri_verts=f[:, ::-1].astype("u4")))
-    if body.volume() < 0 or body.is_empty():
-        body = Manifold(Mesh(vert_properties=v.astype("f4"), tri_verts=f.astype("u4")))
-    body = max(body.decompose(), key=lambda b: b.volume()).simplify(.0007)
+    """The horse is Riley Queen's, from Poly Haven (CC0), prepared by import_knight.py. The foot is ours, like the rest of the set."""
+    horse = np.load(Path(__file__).with_name("knight.npz"))
+    horse = Manifold(Mesh(vert_properties=horse["points"], tri_verts=horse["triangles"])).simplify(.0008)
     stand = turned(foot(.36) + [(.288, .283, 1), (.292, .300), (.270, .322, 1), (0, .322, 1)])
-    return body.trim_by_plane((0, 1, 0), .24) + stand
+    return horse + stand
 
 
 # ---------- export ----------

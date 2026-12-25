@@ -38,7 +38,7 @@ Where your plan, the Stitch designs, the pictures and the prototype disagree, th
 ### 3.1 Scene
 - Thick slab: frosted white marble and polished black stone, gold inlay, carved frame, lit coordinates, warm glow spilling into the clouds, mist curling over the edges.
 - One side is clear glass with real refraction and reflections, the other polished obsidian. They must be easy to tell apart in every theme and from every seat.
-- Pawn, rook, bishop, queen and king are modelled in code. The knight is a chosen model.
+- Pawn, rook, bishop, queen and king are modelled in code. The knight's horse is Riley Queen's from Poly Haven (CC0), chosen by the user on 25 December 2026, on the foot of the other pieces.
 - Themes, with the same board and pieces: Dusk Clouds (default), Night, Aurora, Ruined Marble Hall.
 - Colours: obsidian #0B0B0D, ivory #EDE6D6, antique gold #C6A15B, ember #E0702F (sparingly). No purple, indigo, neon or gradient text. Blue only in the sky.
 

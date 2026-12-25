@@ -4,7 +4,7 @@ Cinematic 3D chess for the browser. Requirements, folders, versions and phases a
 
 ## Rules
 - One phase at a time. At the end say how to run it and what to check, then stop until the user approves.
-- Recommend one way forward. Do not offer lists of options. The knight and the music are the exceptions: the user picks those.
+- Recommend one way forward. Do not offer lists of options. The knight and the music were the exceptions: the user picked those.
 - Commit after each approved phase, not before. Never push or deploy unless asked.
 - Before downloading any model, sound, music or font, show its source and licence and wait for approval. Record it in `CREDITS.md`.
 - Check official docs for library behaviour instead of guessing. Pin exact versions.
@@ -57,7 +57,8 @@ Cinematic 3D chess for the browser. Requirements, folders, versions and phases a
 - `npm run dev` starts the game at http://localhost:5173. `npm run build` checks the types and makes the finished version.
 - `npm test` runs the rules and tap tests. `npm run test:browser` builds the game and plays it in Chrome (about a minute). `npm run dev:pane` (port 5178, its own cache) is for Claude's preview, so it never blocks `npm run dev`.
 - `/play/game` takes `?view=seat|low|close|above`, `&side=b` `&theme=dusk|night|aurora|hall` and `&quality=low|medium|high`, for quick comparisons. The theme and quality are remembered.
-- `python tools/build_pieces.py` rebuilds the piece shapes, `python tools/build_board.py` the frame and stone textures, `python tools/build_noise.py` the cloud texture. All need numpy and scipy; the first two also need scikit-image, manifold3d and Pillow.
+- `python tools/build_pieces.py` rebuilds the piece shapes, `python tools/build_board.py` the frame and stone textures, `python tools/build_noise.py` the cloud texture. All need numpy and scipy; the first two also need manifold3d, the second also Pillow.
+- The knight's horse comes from Poly Haven: `python tools/import_knight.py <folder with its files>` makes `tools/knight.npz`, which `build_pieces.py` reads. Its carving was only a picture of surface directions; the script turns it into real shape, because glass needs real edges.
 - `python tools/build_shards.py` cuts the pieces into the chunks they break into (`shards.glb`). Rerun it whenever a piece's shape changes, the knight included.
 - `node tools/pack_models.mjs` packs the shapes. Run it after `build_pieces.py`, `build_board.py` or `build_shards.py`.
 - `node tools/build_puzzles.mjs` picks the daily puzzles again from Lichess (`src/data/puzzles.json`). It reads 9 MB from the internet. `/puzzle?ahead=3` shows the puzzle of three days on, on the dev server only.
@@ -66,7 +67,7 @@ Cinematic 3D chess for the browser. Requirements, folders, versions and phases a
 ## Progress
 - [x] Prototype committed (`9569c9c`): plain JavaScript, used as a source to port from
 - [x] Phase 0: documents, approved 24 December 2026
-- [x] Phase 1: look test, approved 24 December 2026 (the knight is still a stand-in; the user has not chosen one)
+- [x] Phase 1: look test, approved 24 December 2026 (the user chose the Poly Haven knight on 25 December 2026, after phase 10)
 - [x] Phase 2: rules, marks, movement, two players, approved 24 December 2026
 - [x] Phase 3: captures, special moves, sound, music, approved 24 December 2026
 - [x] Phase 4: menu, HUD, clocks, settings, autosave, approved 24 December 2026

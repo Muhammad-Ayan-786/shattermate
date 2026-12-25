@@ -261,8 +261,8 @@ export class PieceSet {
     wear(mesh, (white ? this.glass : this.obsidian).plain)
     mesh.name = `${white ? 'white' : 'black'} ${NAMES[kind]}`
     mesh.castShadow = !white
-    // knights face the other side, turned a little so the head reads from the seat
-    const yaw = kind === 'n' ? (white ? .75 : -2.2) : kind === 'b' ? -.7 : 0
+    // knights face the other side, almost side-on, so that the horse reads from both seats
+    const yaw = kind === 'n' ? (white ? .1 : -2.9) : kind === 'b' ? -.7 : 0
     mesh.rotation.y = yaw
     mesh.position.set(placeX(square), REST, placeZ(square))
     const piece: Piece = { kind, white, mesh, yaw, lift: 0, standIn: null }

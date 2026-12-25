@@ -39,6 +39,10 @@ export function Settings() {
             <a className="underline decoration-gold/60 underline-offset-4" href="https://github.com/nmrugg/stockfish.js/releases/tag/v19.0.2" target="_blank" rel="noreferrer">source code</a>.
           </p>
           <p className="pb-3">
+            Knight:{' '}
+            <a className="underline decoration-gold/60 underline-offset-4" href="https://polyhaven.com/a/chess_set" target="_blank" rel="noreferrer">Riley Queen, Poly Haven</a>, CC0.
+          </p>
+          <p className="pb-3">
             Puzzles:{' '}
             <a className="underline decoration-gold/60 underline-offset-4" href="https://database.lichess.org" target="_blank" rel="noreferrer">Lichess</a>, CC0.
           </p>
