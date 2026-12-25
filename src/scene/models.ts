@@ -1,5 +1,19 @@
+import { useLoader } from '@react-three/fiber'
 import * as THREE from 'three'
-import type { GLTF } from 'three/addons/loaders/GLTFLoader.js'
+import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js'
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
+
+const BASE = import.meta.env.BASE_URL, unpack = (loader: GLTFLoader) => { loader.setMeshoptDecoder(MeshoptDecoder) }
+const model = (name: string) => `${BASE}models/${name}.glb`, STONES = ['marble', 'blackstone'].map((name) => `${BASE}textures/${name}.webp`)
+
+export const useModel = (name: 'board' | 'pieces' | 'shards') => useLoader(GLTFLoader, model(name), unpack)
+export const useStones = () => useLoader(THREE.TextureLoader, STONES)
+
+/* Everything starts downloading at once, instead of each part waiting for the one before it. */
+export function loadEarly() {
+  for (const name of ['board', 'pieces', 'shards']) useLoader.preload(GLTFLoader, model(name), unpack)
+  useLoader.preload(THREE.TextureLoader, STONES)
+}
 
 /* Shapes are stored as 16-bit whole numbers. This turns them back into board units. */
 export function shapesOf(gltf: GLTF): Record<string, THREE.BufferGeometry> {

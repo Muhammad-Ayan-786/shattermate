@@ -25,7 +25,7 @@ Named in the user's plan. Shown to players in Settings, under Credits.
 
 | Engine | Source | Files | Licence |
 |---|---|---|---|
-| Stockfish.js 19.0.2, lite single-threaded, unchanged. Copyright Chess.com, LLC and the Stockfish developers | npm `stockfish`, https://github.com/nmrugg/stockfish.js | `public/engine/` | GPL v3, full text in `public/engine/Copying.txt`, which must be shipped with it |
+| Stockfish.js 19.0.2, lite single-threaded, unchanged. Copyright Chess.com, LLC and the Stockfish developers | npm `stockfish`, source at https://github.com/nmrugg/stockfish.js/releases/tag/v19.0.2 | `public/engine/` | GPL v3, full text in `public/engine/Copying.txt`. That file and `README.txt`, which says where the source is, must be shipped with it |
 
 ## Daily puzzles
 Named in the user's plan. CC0 asks for no credit; it is given all the same in Settings, under Credits.

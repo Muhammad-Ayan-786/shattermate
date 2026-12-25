@@ -2,6 +2,7 @@ import { beforeEach, expect, test, vi } from 'vitest'
 import type { Square } from '@/core/types'
 
 vi.stubGlobal('location', { search: '' })
+vi.stubGlobal('matchMedia', () => ({ matches: false }))
 const { usePlay } = await import('@/stores/game')
 const now = () => usePlay.getState()
 const tap = (pieces: Square[], stone: Square | null = pieces.at(-1) ?? null) => now().tap({ pieces, stone })

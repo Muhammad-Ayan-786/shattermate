@@ -163,6 +163,8 @@ export class Clouds {
     this.fresh = true
   }
 
+  prepare(renderer: THREE.WebGLRenderer) { renderer.setRenderTarget(this.write); renderer.compile(this.scene, this.flat) }
+
   render(renderer: THREE.WebGLRenderer, camera: THREE.Camera, time: number) {
     this.tick++
     const u = this.pass.uniforms

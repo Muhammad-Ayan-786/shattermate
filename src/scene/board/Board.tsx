@@ -1,17 +1,13 @@
 import { useLayoutEffect, useMemo, useState } from 'react'
-import { useLoader } from '@react-three/fiber'
 import * as THREE from 'three'
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
-import { shapesOf } from '../models'
+import { shapesOf, useModel, useStones } from '../models'
 import type { Mirror } from './mirror'
 import { Coordinates } from './Coordinates'
 import { frameMaterial, goldMaterial, stoneMaterial } from './stone'
 
-const BASE = import.meta.env.BASE_URL
-
 export function Board({ mirror, ember }: { mirror: Mirror; ember: number }) {
-  const model = useLoader(GLTFLoader, `${BASE}models/board.glb`)
-  const [marble, black] = useLoader(THREE.TextureLoader, [`${BASE}textures/marble.webp`, `${BASE}textures/blackstone.webp`])
+  const model = useModel('board')
+  const [marble, black] = useStones()
   const [glow] = useState({ value: ember })
   useLayoutEffect(() => { glow.value = ember }, [glow, ember])
   const parts = useMemo(() => {

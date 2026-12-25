@@ -24,9 +24,9 @@ export function Menu() {
       <nav aria-label="Main menu" className="arrive absolute wide:top-[54%] wide:left-[7.5vw] wide:-translate-y-1/2 tall:inset-x-7 tall:bottom-[max(2.5rem,env(safe-area-inset-bottom))] sm:tall:inset-x-16">
         <ul className="flex flex-col wide:gap-[1.4vh]" onPointerLeave={() => setOver(null)}>
           {items.map(({ text, to }) => (
-            <li key={text} className="flex min-h-11 items-center font-title leading-tight wide:text-[clamp(1.45rem,5.6vh,3rem)] tall:min-h-[52px] tall:text-[1.9rem] sm:tall:text-4xl short:min-h-0">
+            <li key={text} className="flex min-h-11 items-center font-title leading-tight wide:text-[clamp(1.45rem,5.6vh,3rem)] tall:min-h-[52px] tall:text-[1.9rem] sm:tall:text-4xl short:min-h-10">
               <Link to={to} onPointerEnter={() => setOver(text)} onFocus={() => setOver(text)} onBlur={() => setOver(null)}
-                className={`lifted flex items-center gap-5 transition-colors tall:w-full ${marked === text ? 'text-ivory' : 'text-ivory/65'}`}>
+                className={`lifted flex items-center gap-5 self-stretch transition-colors tall:w-full ${marked === text ? 'text-ivory' : 'text-ivory/65'}`}>
                 {text}
                 <span aria-hidden className={`flex origin-left items-center transition-[scale,opacity] duration-300 wide:w-32 tall:flex-1 ${marked === text ? 'scale-x-100 opacity-100' : 'scale-x-0 opacity-0'}`}>
                   <span className="h-px flex-1 bg-gold" /><span className="size-1.5 rotate-45 bg-gold" />

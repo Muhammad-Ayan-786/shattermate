@@ -6,6 +6,17 @@
     <meta name="theme-color" content="#0B0B0D" />
     <meta name="description" content="Skygambit, a cinematic 3D chess game above the clouds." />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <meta property="og:title" content="Skygambit" />
+    <meta property="og:description" content="Cinematic 3D chess above the clouds." />
+    <meta property="og:type" content="website" />
+    <script>
+      // the landing page's picture starts downloading before the program does
+      if (location.pathname === '/') {
+        const l = document.createElement('link'), tall = matchMedia('(max-aspect-ratio: 23/20)').matches
+        l.rel = 'preload'; l.as = 'image'; l.fetchPriority = 'high'; l.href = `/images/hero${tall ? '-tall' : ''}.webp`
+        document.head.append(l)
+      }
+    </script>
     <title>Skygambit</title>
   </head>
   <body>

@@ -1,7 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
-import { useFrame, useLoader, useThree } from '@react-three/fiber'
+import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { usePlay } from '@/stores/game'
 import { sound } from '@/audio/sound'
 import { useSettings } from '@/stores/settings'
@@ -11,7 +10,7 @@ import { calm } from '../calm'
 import { shake } from '../shake'
 import { Shards } from '../effects/shards'
 import { Taken } from '../effects/Taken'
-import { shapesOf } from '../models'
+import { shapesOf, useModel } from '../models'
 import type { Passes } from '../passes'
 import type { Quality } from '../quality'
 import type { Theme } from '../themes/themes'
@@ -21,7 +20,7 @@ import { PieceSet, RADIUS, type Look, type Piece } from './PieceSet'
 
 /* Shows the game. It listens to the game's state and never changes it, except to report where the player tapped. */
 export function Pieces({ passes, quality, theme }: { passes: Passes; quality: Quality; theme: Theme }) {
-  const [model, broken] = useLoader(GLTFLoader, ['pieces', 'shards'].map((name) => `${import.meta.env.BASE_URL}models/${name}.glb`))
+  const model = useModel('pieces'), broken = useModel('shards')
   const cracks = useMemo<[Crack, Crack]>(() => [newCrack(), newCrack()], [])
   const glass = useMemo<Look>(() => ({
     plain: glassMaterial(passes.glass, { spread: quality.spread }), cracked: glassMaterial(passes.glass, { spread: quality.spread, crack: cracks[0] }),

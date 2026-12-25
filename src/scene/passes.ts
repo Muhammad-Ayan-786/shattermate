@@ -19,6 +19,8 @@ export class Passes {
   private half = new THREE.Matrix4().set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1)
   private kept = new Map<THREE.Object3D, boolean>()
   private clear = new THREE.Color()
+  private crumb = new THREE.Mesh(new THREE.PlaneGeometry(), new THREE.MeshDepthMaterial({ side: THREE.BackSide }))     // same program as three.js's own shadows ...
+  private gloom = new THREE.Scene().add(Object.assign(new THREE.AmbientLight(), { castShadow: true }))          // ... which are drawn with shadows on, but before any lamp is counted
 
   constructor() {
     this.glass.behind.value = this.behind.texture
@@ -31,6 +33,25 @@ export class Passes {
     this.behind.setSize(Math.round(w * q.behind), Math.round(h * q.behind))
     this.walls.setSize(Math.round(w * q.walls), Math.round(h * q.walls))
     this.glass.screen.value.set(w, h)
+  }
+
+  /* Hands every drawing program to the graphics driver at once. It works on them side by side while the page stays free;
+     drawing straight away would make it wait for each in turn, which took over 7 seconds. */
+  prepare(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, { effects }: Quality) {
+    const { white, black } = this, before = gl.getRenderTarget()
+    if (!white || !black) return
+    this.clouds?.prepare(gl)
+    gl.setRenderTarget(this.mirror.target)
+    dress(white, this.mirrorWhite); dress(black, this.mirrorBlack)
+    gl.compile(white, camera, scene); gl.compile(black, camera, scene)
+    dress(white, this.wall)
+    gl.compile(white, camera, scene)
+    undress(white); undress(black)
+    gl.setRenderTarget(this.behind)
+    gl.compile(this.crumb, camera, this.gloom)
+    for (const o of scene.children) if (effects || o !== white) gl.compile(o, camera, scene)
+    gl.setRenderTarget(before)
+    if (!effects) gl.compile(scene, camera)
   }
 
   render(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, time: number) {
@@ -82,7 +103,7 @@ export class Passes {
 
   dispose() {
     this.mirror.dispose(); this.behind.dispose(); this.walls.dispose()
-    this.wall.dispose(); this.mirrorWhite.dispose(); this.mirrorBlack.dispose()
+    this.crumb.geometry.dispose(); this.crumb.material.dispose(); this.wall.dispose(); this.mirrorWhite.dispose(); this.mirrorBlack.dispose()
   }
 }
 

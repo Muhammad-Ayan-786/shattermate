@@ -9,7 +9,9 @@ export type QualityName = 'low' | 'medium' | 'high'
 /* The player's choices, remembered between visits. */
 type Settings = {
   theme: ThemeName
-  quality: QualityName
+  quality: QualityName | 'auto'
+  auto: QualityName | null       // what auto chose last time
+  top: QualityName       // the highest level auto may try
   swing: boolean         // in two-player games the camera goes round to whoever moves next
   dim: boolean           // the screen darkens for a moment while it does
   sound: number          // loudness of the effects, 0 to 1
@@ -24,11 +26,15 @@ type Settings = {
 }
 
 export const useSettings = create<Settings>()(persist(
-  (set) => ({ theme: 'dusk', quality: 'medium', swing: true, dim: false, sound: .7, music: .5, playing: true, track: 'all', limit: { minutes: 10, add: 0 }, level: 'easy', playAs: 'w', takebacks: false, set }),
-  { name: 'skygambit.settings', version: 1 },
+  (set) => ({ theme: 'dusk', quality: 'auto', auto: null, top: 'high', swing: true, dim: false, sound: .7, music: .5, playing: true, track: 'all', limit: { minutes: 10, add: 0 }, level: 'easy', playAs: 'w', takebacks: false, set }),
+  {
+    name: 'skygambit.settings', version: 2,
+    // before version 2 there was no auto, and Medium was what everyone started with
+    migrate: (old) => { const kept = old as Settings; return kept.quality === 'medium' ? { ...kept, quality: 'auto' as const } : kept },
+  },
 ))
 
 // ?quality= and ?theme= on the address, for comparing them
 const address = new URLSearchParams(location.search), asked = address.get('quality'), place = address.get('theme')
 if (place === 'dusk' || place === 'night' || place === 'aurora' || place === 'hall') useSettings.setState({ theme: place })
-if (asked === 'low' || asked === 'medium' || asked === 'high') useSettings.setState({ quality: asked })
+if (asked === 'low' || asked === 'medium' || asked === 'high' || asked === 'auto') useSettings.setState({ quality: asked })

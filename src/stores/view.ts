@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import type { Side } from '@/core/types'
-import { useSettings, type ThemeName } from './settings'
+import { useSettings, type QualityName, type ThemeName } from './settings'
 
 /* menu, setup and end are for the pages around a game; tour is the landing page, where scrolling moves the camera */
 export type ViewName = 'seat' | 'low' | 'close' | 'above' | 'menu' | 'setup' | 'end' | 'replay' | 'tour'
@@ -15,7 +15,8 @@ type View = {
   settled: number        // how many moves of this game the pieces have finished showing
   ready: boolean
   veiled: boolean        // the scenery is dark for a moment while it changes
-  speed: { fps: number; width: number; height: number } | null
+  speed: { fps: number; width: number; height: number; work: number | null } | null
+  level: QualityName     // the graphics quality in use while it is on auto
   show: (view: ViewName) => void
   face: (side: Side) => void
   setReady: () => void
@@ -37,6 +38,7 @@ export const useView = create<View>((set) => ({
   ready: false,
   veiled: false,
   speed: null,
+  level: useSettings.getState().auto ?? (matchMedia('(pointer: coarse)').matches ? 'low' : 'medium'),
   show: (view) => set((s) => ({ view, asked: s.asked + 1 })),
   face: (side) => set({ side }),
   setReady: () => set({ ready: true, veiled: false }),
@@ -46,4 +48,10 @@ export const useView = create<View>((set) => ({
 export function useShownTheme(): ThemeName {
   const place = useView((s) => s.place), chosen = useSettings((s) => s.theme)
   return place ?? chosen
+}
+
+/* The graphics quality to draw with now. */
+export function useQuality(): QualityName {
+  const chosen = useSettings((s) => s.quality), level = useView((s) => s.level)
+  return chosen === 'auto' ? level : chosen
 }

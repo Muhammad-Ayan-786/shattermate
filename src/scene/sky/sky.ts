@@ -4,7 +4,42 @@ import type { Theme } from '../themes/themes'
 
 /* What the glass and the polished stone reflect: the theme's sky, dark cloud or floor below with ember in it,
    and a few soft light panels that draw the long highlights seen in the references. */
-export function buildEnvironment(renderer: THREE.WebGLRenderer, theme: Theme, noise: THREE.Data3DTexture): THREE.WebGLRenderTarget {
+export class Surroundings {
+  texture: THREE.Texture                  // empty until it is drawn, but already of the right kind for preparing the materials
+  private made: THREE.WebGLRenderTarget
+  private scene: THREE.Scene
+  private maker: THREE.PMREMGenerator
+  private dry = true
+
+  constructor(gl: THREE.WebGLRenderer, theme: Theme, noise: THREE.Data3DTexture) {
+    this.scene = panorama(theme, noise)
+    // the first run draws nothing: it only has the drawing programs made, which would otherwise hold up the page
+    this.maker = new THREE.PMREMGenerator(Object.create(gl, {
+      render: { value: (scene: THREE.Scene, camera: THREE.Camera) => { if (this.dry) gl.compile(scene, camera); else gl.render(scene, camera) } },
+    }))
+    this.made = this.run()
+    this.texture = this.made.texture
+  }
+
+  draw() {
+    this.dry = false
+    const empty = this.made
+    this.made = this.run()
+    this.texture = this.made.texture
+    empty.dispose()
+    this.tidy()
+  }
+
+  private run() { return this.maker.fromScene(this.scene, 0.012, 0.1, 100) }
+  private tidy() {
+    this.maker.dispose()
+    this.scene.traverse((o) => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); o.material.dispose() } })
+  }
+
+  dispose() { this.made.dispose(); if (this.dry) this.tidy() }
+}
+
+function panorama(theme: Theme, noise: THREE.Data3DTexture): THREE.Scene {
   const scene = new THREE.Scene(), aurora = !!theme.clouds?.aurora
   const dome = new THREE.Mesh(
     new THREE.SphereGeometry(50, 48, 32),
@@ -45,9 +80,5 @@ export function buildEnvironment(renderer: THREE.WebGLRenderer, theme: Theme, no
     scene.add(m)
   }
 
-  const pmrem = new THREE.PMREMGenerator(renderer)
-  const target = pmrem.fromScene(scene, 0.012, 0.1, 100)
-  pmrem.dispose()
-  scene.traverse((o) => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); o.material.dispose() } })
-  return target
+  return scene
 }

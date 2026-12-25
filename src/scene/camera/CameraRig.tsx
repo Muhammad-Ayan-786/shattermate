@@ -16,7 +16,7 @@ const ease = (t: number) => (t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2)
 /* Orbit and zoom by hand, and smooth arcs round the board when the view or the player changes. */
 export function CameraRig() {
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera
-  const aspect = useThree((s) => s.size.width / s.size.height)
+  const aspect = useThree((s) => s.size.width / s.size.height || 1)        // a window without height has no shape
   const { view, side, asked, free } = useView(), theme = useShownTheme()
   const path = useMemo(() => tourOf(aspect, theme), [aspect, theme]), goal = useRef<Pose>({ eye: new THREE.Vector3(), look: new THREE.Vector3(), fov: 38, slide: [0, 0] }), jump = useRef(true)
   const slide = useRef<Pose['slide']>([0, 0]), swayed = useRef(0)      // how far the picture is slid aside, and how far the menu has drifted

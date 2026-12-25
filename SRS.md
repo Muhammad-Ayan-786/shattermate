@@ -127,7 +127,7 @@ src/
   styles/
 tests/
   unit/            vitest
-  e2e/             Playwright
+  browser/         Playwright, playing the finished game in Chrome
 tools/             model, texture and puzzle builders
 ```
 
@@ -150,7 +150,8 @@ Latest stable versions and their stated requirements, checked in the npm registr
 | Computer | stockfish (lite, single-threaded) | 19.0.2 | **GPL-3.0** |
 | Motion | gsap, motion | 3.15.1, 15.0.3 | GSAP standard (free), MIT |
 | Sound | howler | 2.2.4 | MIT |
-| Testing | vitest, @playwright/test, lighthouse | 5.1.2, 1.66.1, 13.9.1 | MIT, Apache-2.0, Apache-2.0 |
+| Testing | vitest, @playwright/test, lighthouse (not installed, run with npx) | 5.1.2, 1.66.1, 13.9.1 | MIT, Apache-2.0, Apache-2.0 |
+| Packing shapes (a tool, not shipped) | meshoptimizer | 1.3.0 | MIT |
 | Measuring | stats-gl | 4.2.3 | MIT |
 
 - A trial install of this set resolved without conflicts. drei otherwise brings in a second, older three.js, so `package.json` gets an override that keeps a single copy.
@@ -158,7 +159,7 @@ Latest stable versions and their stated requirements, checked in the npm registr
 - React Three Fiber supports React below 19.4, so React stays on 19.3.
 - The engine is about 1.9 MB and needs no special hosting. Only that build is shipped, and it loads when a computer game or analysis starts. Only its two files and its licence are kept, in `public/engine`, copied from the npm package `stockfish` 19.0.2 after checking its fingerprint. The full package is 205 MB and is not installed.
 - React Bits components are copied in only where they fit a design. Their licence (MIT with Commons Clause) allows use in an app but not reselling the components.
-- **Stockfish is GPL v3.** What that requires is explained before anything is published, in phase 9.
+- **Stockfish is GPL v3.** Whoever publishes the game must (sections 4 to 6 of the licence, `public/engine/Copying.txt`): keep its copyright and no-warranty notices, give the licence text, and say next to it where the source of exactly this version is, for as long as the game is online. `public/engine/README.txt` and Settings, under Credits, do that. If the engine is ever changed, the changed source must be published too. The engine is an unchanged program of its own that runs in a worker and exchanges short text messages with the game. The licence says that being shipped side by side with separate, independent works does not put them under the GPL (end of section 5), and that is how the game is built; this is a reading of the licence, not legal advice.
 
 ## 6. Performance
 
@@ -172,7 +173,9 @@ Targets: 60 fps on a normal laptop, at least 30 fps on a mid-range phone.
 | Board reflection | Quarter size | Third size | Two-thirds size |
 | Post-processing | None | None | Bloom, depth of field in the close view |
 
-- Auto measures the first seconds and picks a level. The player can always override it.
+- Auto is the default. It watches the frame rate once a second: three slow seconds (under 45, or 28 on a phone) and it goes down a level at once. Phones start on Low and go up to Medium when that runs smoothly. High is chosen only when the graphics card has plenty to spare, and starts at the next visit because it needs a new canvas. The player can always override it.
+- A small screen is drawn at up to twice its size on Medium, as phones have finer screens and fewer points in all.
+- All drawing programs are given to the graphics driver at once and it prepares them side by side while the page stays free. Shapes are packed with meshopt: 3.2 MB became 1.4 MB.
 - Geometry and materials are shared, shards are instanced and reused, and drawing pauses when the tab is hidden.
 - The 3D scene and the engine load after the first screen, behind a styled loading screen. Without WebGL 2 there is a clear message.
 - Phase 1 on this laptop (Intel Iris Xe), headless Chrome, capped at 60, at 1920 × 1080: Low 60 fps (seat view), Medium 60 fps in all four views, High 39 fps (low view). High at 1280 × 800: 60 fps. No real phone has been measured yet.
@@ -191,6 +194,10 @@ Targets: 60 fps on a normal laptop, at least 30 fps on a mid-range phone.
 - Phase 7, same laptop and method, 1920 × 1080: puzzle, replay during analysis and replay playing by itself: Medium 60 / 60 / 60 fps, High 37 / 34 / 36 fps. The engine took 0.5 to 1.3 seconds a position at 100,000 positions, before that was lowered to 60,000. No real phone has been measured yet.
 - Phase 8, same laptop and method, 1920 × 1080, scrolling the landing page (still / dive / capture / themes / end): Medium 54 / 59 / 54 / 56 / 60 fps, longest frame 97 ms. Low, measured before the last improvements and with another copy of the game open: 60 / 56 / 48 / 51 / 60. High 25 / 25 / 21 / 20 / 30.
 - Phase 8 loading, finished version, 1280 × 800, first visit: first screen after 0.3 s, or 0.5 s on a 10 megabit connection. The live board follows after 6 s, or 11 s. The main menu waits about as long for its board. Shortening that belongs to phase 9.
+- Phase 9, same laptop, finished version, Lighthouse 13.9.1 (performance / accessibility / best practices / SEO): landing page on a computer 100 / 100 / 100 / 100, landing page on its imitated phone 81 / 100 / 100 / 100, main menu on a computer 84 / 100 / 100 / 100. Before this phase the landing page scored 64 for performance on a computer.
+- Phase 9 loading, finished version, 1280 × 800, first visit: live board after 3.1 to 3.8 s (was 6), or 5.3 s on a 10 megabit connection (was 11).
+- Phase 9 frame rates in a two-player game, standing still / during moves, captures and swings: Low 58 / 53, Medium 54 / 50, High 29 / 23 at 1920 × 1080; High 59 / 52 at 1280 × 800.
+- Phase 9, 375 × 812 with the processor slowed four times: Low 59 fps, Medium 47 fps. This imitates a phone's processor but not its graphics chip. No real phone has been measured yet: Settings shows the frame rate, so opening it on a phone gives the answer.
 - Only measured numbers are reported.
 
 ## 7. Accessibility
@@ -216,5 +223,8 @@ Each phase ends with how to run it, what to look at, and a stop until you approv
 | 9 | Phones, quality, tests, speed, release | Targets measured; tests pass; Stockfish's licence duties explained; deployed free on Cloudflare Pages, only after you say so |
 | 10 | Opening: the glass king slides in from one side and the obsidian king from the other, both in full 3D. They clash in the middle, a big blast, and the game opens out of it. Replaces the plain loading screen | You approve it. It can be skipped, and is calm when the system asks for less motion |
 
-## 9. Not in version 1
+## 9. Publishing
+Cloudflare Pages, free plan, only when the user says so. Checked against its documentation on 25 December 2026: files up to 25 MB (the largest here is 10 MB) and 20,000 files (here about 45). Addresses such as `/play` work without any setting because there is no `404.html`. `public/_headers` lets browsers keep the fingerprinted files. A project made by uploading a folder cannot be joined to Git later.
+
+## 10. Not in version 1
 Online play, accounts, a backend, rankings, chat, chess variants.
