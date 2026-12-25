@@ -1,8 +1,9 @@
 import { create } from 'zustand'
 import type { Side } from '@/core/types'
+import { useSettings, type ThemeName } from './settings'
 
-/* menu, setup and end are for the pages around a game */
-export type ViewName = 'seat' | 'low' | 'close' | 'above' | 'menu' | 'setup' | 'end' | 'replay'
+/* menu, setup and end are for the pages around a game; tour is the landing page, where scrolling moves the camera */
+export type ViewName = 'seat' | 'low' | 'close' | 'above' | 'menu' | 'setup' | 'end' | 'replay' | 'tour'
 
 type View = {
   view: ViewName
@@ -10,6 +11,7 @@ type View = {
   /* counts requests, so choosing the same view again still resets the camera */
   asked: number
   free: boolean          // the camera may be flown anywhere, as in a replay
+  place: ThemeName | null       // the landing page shows a theme of its own without changing the player's choice
   settled: number        // how many moves of this game the pieces have finished showing
   ready: boolean
   veiled: boolean        // the scenery is dark for a moment while it changes
@@ -30,6 +32,7 @@ export const useView = create<View>((set) => ({
   side: pick(ask.get('side'), ['w', 'b'], 'w'),
   asked: 0,
   free: false,
+  place: null,
   settled: 0,
   ready: false,
   veiled: false,
@@ -38,3 +41,9 @@ export const useView = create<View>((set) => ({
   face: (side) => set({ side }),
   setReady: () => set({ ready: true, veiled: false }),
 }))
+
+/* The theme to show now. */
+export function useShownTheme(): ThemeName {
+  const place = useView((s) => s.place), chosen = useSettings((s) => s.theme)
+  return place ?? chosen
+}

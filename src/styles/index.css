@@ -39,6 +39,7 @@
 }
 @utility arrive { animation: arrive .7s ease-out both; @media (prefers-reduced-motion: reduce) { animation: none; } }
 
+@keyframes fall { from { transform: translateY(-100%) } to { transform: translateY(200%) } }
 @keyframes think { 50% { border-color: rgb(198 161 91 / .2) } }
 @keyframes arrive { from { opacity: 0; transform: translateY(10px) } }      /* not `translate`: panels are centred with that */
 @keyframes handover { 0%, 100% { opacity: 0 } 35%, 60% { opacity: .82 } }

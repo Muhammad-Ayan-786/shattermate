@@ -70,6 +70,8 @@ Where your plan, the Stitch designs, the pictures and the prototype disagree, th
 | `/history`, `/history/:id` | Saved games, resume, replay, analysis | none, follows 03 and 05 |
 | `/settings` | Quality, sound, music, theme, takebacks, camera swing, handoff dim | 07 |
 
+The landing page shows a photograph of the game at once and the live board fades in over it. Scrolling then moves the camera: from the board down into the cloud, up beside a rook taking a rook in slow motion, and round it. The four themes fade in as tall pictures; choosing one sets the player's theme. The page ends on the live board in that theme. Without 3D support the page still shows its pictures. With reduced motion the camera goes from stop to stop without flying.
+
 One 3D scene stays mounted behind every page, so moving between pages is a camera move and not a reload.
 
 ### 3.5 Saves
@@ -187,6 +189,8 @@ Targets: 60 fps on a normal laptop, at least 30 fps on a mid-range phone.
   | Medium | 59 / 55 | 56 / 54 | 60 / 60 | 60 / 60 |
   | High | 31 / 27 | 27 / 25 | 30 / 32 | 32 / 33 |
 - Phase 7, same laptop and method, 1920 × 1080: puzzle, replay during analysis and replay playing by itself: Medium 60 / 60 / 60 fps, High 37 / 34 / 36 fps. The engine took 0.5 to 1.3 seconds a position at 100,000 positions, before that was lowered to 60,000. No real phone has been measured yet.
+- Phase 8, same laptop and method, 1920 × 1080, scrolling the landing page (still / dive / capture / themes / end): Medium 54 / 59 / 54 / 56 / 60 fps, longest frame 97 ms. Low, measured before the last improvements and with another copy of the game open: 60 / 56 / 48 / 51 / 60. High 25 / 25 / 21 / 20 / 30.
+- Phase 8 loading, finished version, 1280 × 800, first visit: first screen after 0.3 s, or 0.5 s on a 10 megabit connection. The live board follows after 6 s, or 11 s. The main menu waits about as long for its board. Shortening that belongs to phase 9.
 - Only measured numbers are reported.
 
 ## 7. Accessibility

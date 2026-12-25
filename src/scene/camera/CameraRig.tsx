@@ -1,12 +1,13 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { OrbitControls } from '@react-three/drei'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { OrbitControls as Controls } from 'three-stdlib'
-import { useSettings } from '@/stores/settings'
-import { useView } from '@/stores/view'
+import { tour } from '@/stores/tour'
+import { useShownTheme, useView } from '@/stores/view'
 import { calm } from '../calm'
 import { shake } from '../shake'
+import { placeAt, tourOf } from './tour'
 import { poseFor, type Pose } from './views'
 
 type Flight = { t: number; time: number; a0: number; a1: number; r0: number; r1: number; y0: number; y1: number; eye1: THREE.Vector3; look0: THREE.Vector3; look1: THREE.Vector3; fov0: number; fov1: number; slide0: Pose['slide']; slide1: Pose['slide'] }
@@ -16,7 +17,8 @@ const ease = (t: number) => (t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2)
 export function CameraRig() {
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera
   const aspect = useThree((s) => s.size.width / s.size.height)
-  const { view, side, asked, free } = useView(), theme = useSettings((s) => s.theme)
+  const { view, side, asked, free } = useView(), theme = useShownTheme()
+  const path = useMemo(() => tourOf(aspect, theme), [aspect, theme]), goal = useRef<Pose>({ eye: new THREE.Vector3(), look: new THREE.Vector3(), fov: 38, slide: [0, 0] }), jump = useRef(true)
   const slide = useRef<Pose['slide']>([0, 0]), swayed = useRef(0)      // how far the picture is slid aside, and how far the menu has drifted
   const controls = useRef<Controls>(null), flight = useRef<Flight | null>(null), before = useRef({ side, asked, aspect: 0 })
 
@@ -32,6 +34,7 @@ export function CameraRig() {
     const over = (p: THREE.Vector3) => new THREE.Vector3(-p.x, p.y, -p.z)
     const to = keep ? { eye: over(now.eye), look: over(now.look), fov: now.fov, slide: now.slide } : poseFor(view, side, aspect, theme)
     before.current = { side, asked, aspect }
+    if (view === 'tour') { flight.current = null; jump.current ||= placed; return }        // scrolling moves the camera
     if (placed) {
       flight.current = null; swayed.current = 0; slide.current = to.slide
       camera.position.copy(to.eye); c.target.copy(to.look); camera.fov = to.fov
@@ -100,7 +103,21 @@ export function CameraRig() {
     else if (camera.view?.enabled) camera.clearViewOffset()
   }
 
+  /* On the landing page the camera follows the scroll. */
+  const follow = (dt: number, time: number) => {
+    const g = goal.current, c = controls.current!, still = calm(), k = jump.current || still ? 1 : 1 - Math.exp(-dt * 9)
+    placeAt(path, tour.at, still, g)
+    if (!still) g.eye.applyAxisAngle(camera.up, Math.sin(time * .13) * .05)
+    jump.current = false
+    camera.position.lerp(g.eye, k); c.target.lerp(g.look, k)
+    camera.fov += (g.fov - camera.fov) * k
+    slide.current = [slide.current[0] + (g.slide[0] - slide.current[0]) * k, slide.current[1] + (g.slide[1] - slide.current[1]) * k]
+    camera.lookAt(c.target)
+    camera.updateProjectionMatrix()
+  }
+
   useFrame(({ clock }, dt) => {
+    if (view === 'tour') { follow(Math.min(dt, .05), clock.elapsedTime); place(dt, clock.elapsedTime); return }
     const f = flight.current
     if (!f) {
       if (free) { fly(Math.min(dt, .05)); stay() }
@@ -122,5 +139,5 @@ export function CameraRig() {
     if (f.t === 1) flight.current = null
   }, -2)
 
-  return <OrbitControls ref={controls} enablePan={free} screenSpacePanning={false} dampingFactor={.06} minDistance={free ? 1.4 : 3.2} maxDistance={46} minPolarAngle={.12} maxPolarAngle={1.5} />
+  return <OrbitControls ref={controls} enabled={view !== 'tour'} enablePan={free} screenSpacePanning={false} dampingFactor={.06} minDistance={free ? 1.4 : 3.2} maxDistance={46} minPolarAngle={.12} maxPolarAngle={1.5} />
 }

@@ -5,6 +5,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { usePlay } from '@/stores/game'
 import { sound } from '@/audio/sound'
 import { useSettings } from '@/stores/settings'
+import { tour } from '@/stores/tour'
 import { useView } from '@/stores/view'
 import { calm } from '../calm'
 import { shake } from '../shake'
@@ -65,7 +66,7 @@ export function Pieces({ passes, quality, theme }: { passes: Passes; quality: Qu
   const gl = useThree((s) => s.gl), camera = useThree((s) => s.camera)
   const ground = useRef<(set: PieceSet) => void>(null)
   useFrame((_, dt) => {
-    dt = Math.min(dt, .05)
+    dt = Math.min(dt, .05) * tour.pace
     if (set.update(dt)) { gl.shadowMap.needsUpdate = true; ground.current?.(set) }
     shards.update(dt * set.pace)
     if (!set.busy) {

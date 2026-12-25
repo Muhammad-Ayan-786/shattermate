@@ -11,7 +11,7 @@ export type ViewSpec = { eye: [number, number, number]; look: [number, number, n
    slide: moves the finished picture right and down, as a share of the screen, to leave room for text
    upright: what changes on a screen taller than it is wide
    fill: how much of the picture's width the board may take (over 1 lets it run off the sides) */
-const VIEWS: Record<ViewName, ViewSpec> = {
+const VIEWS: Record<Exclude<ViewName, 'tour'>, ViewSpec> = {
   seat: { eye: [0, 9.6, 8.8], look: [0, -.55, .42], fov: 38, fill: .90, tall: .84 },   // a player leaning in: high enough that no pawn hides the middle of the square behind it
   replay: { eye: [0, 9.2, 9.6], look: [0, -.4, .3], fov: 38, fill: .80, tall: .70, slide: [0, -.075], upright: { fill: .92, slide: [0, -.02] } },
   low: { eye: [6.6, 3.5, 10.6], look: [.2, .2, 0], fov: 40, fill: .95, tall: .86 },
@@ -24,11 +24,23 @@ const VIEWS: Record<ViewName, ViewSpec> = {
 
 const corner = new THREE.Vector3(), probe = new THREE.PerspectiveCamera()
 
-/* The camera pose for a view, stepped back until the board fits a narrow screen. */
-export function poseFor(name: ViewName, side: Side, aspect: number, theme: ThemeName): Pose {
-  const own = THEMES[theme].views as Partial<Record<ViewName, Partial<ViewSpec>>> | undefined, spec = { ...VIEWS[name], ...own?.[name] }, v = aspect < 1.15 ? { ...spec, ...spec.upright } : spec, look = new THREE.Vector3(...v.look), arm = new THREE.Vector3(...v.eye).sub(look)
+/* A view as this theme and this shape of screen want it. The landing page flies by itself, so for it this is only where it lands. */
+export function viewOf(asked: ViewName, aspect: number, theme: ThemeName): Pose {
+  const name = asked === 'tour' ? 'end' : asked
+  const own = THEMES[theme].views as Partial<Record<string, Partial<ViewSpec>>> | undefined, spec = { ...VIEWS[name], ...own?.[name] }, v = aspect < 1.15 ? { ...spec, ...spec.upright } : spec
   // a tall screen has height to spare, so look down more and show more of the board
-  if (name === 'seat' && aspect < .9) arm.setLength(1).add(new THREE.Vector3(0, (.9 - aspect) * 1.1, 0)).setLength(12.4)
+  return fit(v, aspect, name === 'seat' && aspect < .9 ? (.9 - aspect) * 1.1 : 0)
+}
+export function poseFor(name: ViewName, side: Side, aspect: number, theme: ThemeName): Pose {
+  const pose = viewOf(name, aspect, theme)
+  if (side === 'b' && name !== 'tour') for (const p of [pose.eye, pose.look]) p.set(-p.x, p.y, -p.z)
+  return pose
+}
+
+/* The camera's place, stepped back until the board fits the screen. */
+export function fit(v: ViewSpec, aspect: number, raise = 0): Pose {
+  const look = new THREE.Vector3(...v.look), arm = new THREE.Vector3(...v.eye).sub(look)
+  if (raise) arm.setLength(1).add(new THREE.Vector3(0, raise, 0)).setLength(12.4)
   probe.fov = v.fov; probe.aspect = aspect; probe.updateProjectionMatrix()
   for (let i = 0; i < 60; i++) {
     probe.position.copy(look).add(arm); probe.lookAt(look); probe.updateMatrixWorld()
@@ -40,7 +52,5 @@ export function poseFor(name: ViewName, side: Side, aspect: number, theme: Theme
     if (reach <= v.fill && height <= v.tall) break
     arm.multiplyScalar(1.03)
   }
-  const eye = arm.add(look)
-  if (side === 'b') for (const p of [eye, look]) p.set(-p.x, p.y, -p.z)
-  return { eye, look, fov: v.fov, slide: v.slide ?? [0, 0] }
+  return { eye: arm.add(look), look, fov: v.fov, slide: [...(v.slide ?? [0, 0])] }
 }

@@ -4,7 +4,7 @@ import { Bloom, DepthOfField, EffectComposer, ToneMapping } from '@react-three/p
 import { ToneMappingMode } from 'postprocessing'
 import * as THREE from 'three'
 import { useSettings } from '@/stores/settings'
-import { useView } from '@/stores/view'
+import { useShownTheme, useView } from '@/stores/view'
 import { Board } from './board/Board'
 import { Marks } from './board/Marks'
 import { CameraRig } from './camera/CameraRig'
@@ -48,12 +48,12 @@ export default function Scene() {
 
 /* The theme on show. When another is chosen the picture goes dark first, and World lights it again. */
 function useTheme(): Theme {
-  const wanted = useSettings((s) => s.theme), [shown, setShown] = useState(wanted)
+  const wanted = useShownTheme(), [shown, setShown] = useState(wanted)
   useEffect(() => {
     if (wanted === shown) return
     useView.setState({ veiled: true })
     const wait = setTimeout(() => setShown(wanted), 320)
-    return () => { clearTimeout(wait); if (useSettings.getState().theme === shown) useView.setState({ veiled: false }) }
+    return () => { clearTimeout(wait); if ((useView.getState().place ?? useSettings.getState().theme) === shown) useView.setState({ veiled: false }) }
   }, [wanted, shown])
   return THEMES[shown]
 }

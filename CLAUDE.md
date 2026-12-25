@@ -20,6 +20,7 @@ Cinematic 3D chess for the browser. Requirements, folders, versions and phases a
 - The layer over the board lets clicks through (`pointer-events-none`). Anything pressable in it needs `pointer-events-auto`.
 - Who plays each side is `state.seats`. The computer is a seat that offers a `MoveMessage`, like any other player; it never moves pieces itself.
 - Replays and puzzles borrow the board: `mode` in the game store says whose position is shown. `leave()` gives it back. Only `mode === 'game'` is saved, clocked or answered by the computer.
+- The landing page (`Landing.tsx`) works out the scroll in screens and writes it to `stores/tour.ts`. The camera (`camera/tour.ts`), the pieces and the page share the stops listed there; if a section's height changes, change `STOPS` too. Its theme is `place` in the view store, so the player's choice is untouched.
 - Panels are centred with the CSS `translate` property, so animations on them use `transform`.
 - Share geometry and materials. No allocations inside the frame loop.
 - Render passes run in `src/scene/passes.ts`: clouds, board reflection, far glass walls, then the scene without glass. The glass bends light using the last two.
@@ -44,6 +45,7 @@ Cinematic 3D chess for the browser. Requirements, folders, versions and phases a
 - Sound effects are made in `src/audio/synth.ts` from maths. Claude cannot hear them: measure them, and ask the user how they sound.
 - Music by Scott Buckley is CC BY 4.0. The user wants no credit in the Sound panel; it lives in Settings, under Credits, and must stay in the game.
 - Music never ends by itself: the next piece starts before the last one fades. Only the player stops it.
+- The pictures in `public/images` are photographs of the game. Take `hero` and `hero-tall` again whenever the landing page's first camera changes, or the live board will jump as it fades in.
 - When measuring speed, make sure nothing else is drawing the scene, such as an open preview pane.
 - After changing `src/engine/levels.ts`, play the levels against each other: `node tools/match.mjs hard medium 20`.
 
@@ -66,6 +68,6 @@ Cinematic 3D chess for the browser. Requirements, folders, versions and phases a
 - [x] Phase 5: computer opponent, approved 25 December 2026
 - [x] Phase 6: Night, Aurora, Marble Hall, approved 25 December 2026
 - [x] Phase 7: history, replay, analysis, daily puzzle, approved 25 December 2026
-- [ ] Phase 8: landing page, in progress
-- [ ] Phase 9: phones, quality, tests, speed, release
+- [x] Phase 8: landing page, approved 25 December 2026
+- [ ] Phase 9: phones, quality, tests, speed, release, in progress
 - [ ] Phase 10: opening, two kings clash (the user's idea, after everything else)
