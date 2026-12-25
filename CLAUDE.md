@@ -1,4 +1,4 @@
-# Skygambit: working rules
+# Shattermate (began as Skygambit): working rules
 
 Cinematic 3D chess for the browser. Requirements, folders, versions and phases are in `SRS.md`: read it first.
 
@@ -20,7 +20,10 @@ Cinematic 3D chess for the browser. Requirements, folders, versions and phases a
 - The layer over the board lets clicks through (`pointer-events-none`). Anything pressable in it needs `pointer-events-auto`.
 - Who plays each side is `state.seats`. The computer is a seat that offers a `MoveMessage`, like any other player; it never moves pieces itself.
 - Replays and puzzles borrow the board: `mode` in the game store says whose position is shown. `leave()` gives it back. Only `mode === 'game'` is saved, clocked or answered by the computer.
-- The landing page (`Landing.tsx`) works out the scroll in screens and writes it to `stores/tour.ts`. The camera (`camera/tour.ts`), the pieces and the page share the stops listed there; if a section's height changes, change `STOPS` too. Its theme is `place` in the view store, so the player's choice is untouched.
+- The landing page (`Landing.tsx`) is a film in six scenes. One wheel turn, swipe or key is one scene; it writes the place in the film to `stores/tour.ts`, and the camera (`camera/tour.ts`) and the pieces follow. The scenes are in `STOPS`; if they change, change both files. Its theme is `place` in the view store, so the player's choice is untouched.
+- The name is in `src/core/brand.ts` (and `index.html`). The logo is five pictures (whole in two sizes, letters, left king, right king) made from the real pieces; `ui/Logo.tsx` stacks them and lets the kings meet. In the main menu it leads to the front page. For another name, change the brand, then run `python tools/build_logo.py "NEW**NAME"` (`*` is a king) and the `logo` photos. Storage keys keep `skygambit`, or players lose their games.
+- The camera's limits are in `camera/limits.ts` (tested): never into the board, and a player only turns within their own side. Replays are free.
+- `Taken.tsx` sets the taken pieces on two ledges beside the board, strongest first.
 - The opening: `opening` in the view store says where it is (waiting, clash, blast, after). `stores/opening.ts` decides when it plays, `scene/pieces/Clash.ts` moves the real pieces, `app/Opening.tsx` holds the dark, the flash and Skip. It borrows the pieces through `PieceSet.interrupt`, so any move or new position ends it cleanly.
 - A `requestAnimationFrame` loop on a page can run once more while the page is being removed, when its size is 0. Dividing by that size gave the camera no position, for good (fixed in phase 9).
 - Panels are centred with the CSS `translate` property, so animations on them use `transform`.
@@ -29,13 +32,15 @@ Cinematic 3D chess for the browser. Requirements, folders, versions and phases a
 - A theme is one entry in `src/scene/themes/themes.ts` (light, clouds, reflections, cameras) and its sky in `skies.ts`. The hall has no clouds: its stones are made in `Hall.tsx`. The board and pieces are the same in all four.
 - Anything new in the scene is prepared by `Passes.prepare` before it is first drawn. A program that is missing there, or whose settings differ, is made during play and freezes the page: compare `skygambit.gl.info.programs.length` before and after, it must not grow. The surroundings do the same with a first run that draws nothing (`sky.ts`).
 - Auto quality: the rules are in `src/scene/judge.ts` (tested), the watching in `auto.ts`. Use `useQuality()`, not the setting itself.
+- The sun is drawn in `sky/clouds.ts` (`SUN`). Its colours only show while the sky round it stays calmer than it is: more glow there turns it back into a white circle.
 - Whatever a theme creates it must also dispose. Check `skygambit.gl.info.memory` after changing themes a few times: it must not grow.
 - After changing a shader, check that its code really runs. three.js renames shader parts between versions, and an `#ifdef` on an old name is skipped without an error.
 
 ## Look
 - Obsidian #0B0B0D, ivory #EDE6D6, gold #C6A15B, ember #E0702F (sparingly). No purple, indigo, neon or gradient text. Blue only in the sky.
-- Titles in Bodoni Moda, controls in Hanken Grotesk.
-- Smoked glass panels, thin gold lines, generous space, very little text. No card grids, no emoji.
+- All text in Hanken Grotesk: `font-title` for titles (light, close), `herald` for Check and Checkmate (capitals, wide). Bodoni Moda only on the board. The logo is a picture, not typed.
+- Text over the scene has a soft shadow: `lifted`, or `lifted-title` for large titles. Never cut it off with `overflow` or `clip-path` close to the letters: the cut edge shows as a box.
+- Smoked glass panels (`smoked`), ivory hairlines, gold only for what is chosen or lit. Controls live in `ui/controls.tsx`: Choices, Tiles, Slider, Switch, Action (gold), Quiet. Generous space, very little text. No card grids, no emoji.
 - `design/*.html` gives layout, menus, fonts and colours only. Never copy its board, pieces or positions.
 - `design/1image.png` sets the mood, clouds and edge glow. `2image.png` and `3image.png` set the glass and obsidian.
 
@@ -49,8 +54,8 @@ Cinematic 3D chess for the browser. Requirements, folders, versions and phases a
 - Sound effects are made in `src/audio/synth.ts` from maths. Claude cannot hear them: measure them, and ask the user how they sound.
 - Music by Scott Buckley is CC BY 4.0. The user wants no credit in the Sound panel; it lives in Settings, under Credits, and must stay in the game.
 - Music never ends by itself: the next piece starts before the last one fades. Only the player stops it.
-- The pictures in `public/images` are photographs of the game. Take `hero` and `hero-tall` again whenever the landing page's first camera changes, or the live board will jump as it fades in.
-- When measuring speed, make sure nothing else is drawing the scene, such as an open preview pane.
+- The pictures in `public/images` are photographs of the game, taken by `node tools/photos.mjs [address] [hero|skies|themes|logo]` with the dev server running. Take `hero` again whenever the landing page's first camera changes, or the live board will jump as it fades in; all of them when a theme changes. In the Night picture the Moon is moved into view. `logo` also makes the tab icons (`public/icon-*.png`); judge those at 16 and 32 dots, on white and on black.
+- When measuring speed, make sure nothing else is drawing the scene, such as an open preview pane. Wait 8 seconds after opening a page: the first seconds are always slower. This laptop also slows down when warm, so compare two versions in turns, never against an older number.
 - After changing `src/engine/levels.ts`, play the levels against each other: `node tools/match.mjs hard medium 20`.
 
 ## Commands
@@ -60,6 +65,7 @@ Cinematic 3D chess for the browser. Requirements, folders, versions and phases a
 - `python tools/build_pieces.py` rebuilds the piece shapes, `python tools/build_board.py` the frame and stone textures, `python tools/build_noise.py` the cloud texture. All need numpy and scipy; the first two also need manifold3d, the second also Pillow.
 - The knight's horse comes from Poly Haven: `python tools/import_knight.py <folder with its files>` makes `tools/knight.npz`, which `build_pieces.py` reads. Its carving was only a picture of surface directions; the script turns it into real shape, because glass needs real edges.
 - `python tools/build_shards.py` cuts the pieces into the chunks they break into (`shards.glb`). Rerun it whenever a piece's shape changes, the knight included.
+- `python tools/build_moon.py` paints the Moon (`public/textures/moon.webp`).
 - `node tools/pack_models.mjs` packs the shapes. Run it after `build_pieces.py`, `build_board.py` or `build_shards.py`.
 - `node tools/build_puzzles.mjs` picks the daily puzzles again from Lichess (`src/data/puzzles.json`). It reads 9 MB from the internet. `/puzzle?ahead=3` shows the puzzle of three days on, on the dev server only.
 - `python tools/build_icons.py` traces the small piece icons (`src/ui/outlines.ts`). Rerun it after the same changes.
@@ -77,3 +83,4 @@ Cinematic 3D chess for the browser. Requirements, folders, versions and phases a
 - [x] Phase 8: landing page, approved 25 December 2026
 - [x] Phase 9: phones, quality, tests, speed, approved 25 December 2026. Not published: only when the user says so
 - [x] Phase 10: opening, two kings clash, approved 25 December 2026
+- [x] Phase 11: new look, name (Shattermate), logo and landing page, approved 25 December 2026

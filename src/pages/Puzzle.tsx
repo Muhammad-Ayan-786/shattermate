@@ -23,7 +23,7 @@ export function Puzzle() {
   if (failed) {
     return (
       <main className="absolute inset-0 grid place-items-center bg-obsidian/45"><Back to="/play" />
-        <div role="alert" className="smoked px-10 py-8 text-center text-lg"><p>The puzzle could not be loaded. Check your connection.</p><button type="button" onClick={load} className="mt-2 min-h-11 border-b border-gold/60">Try again</button></div>
+        <div role="alert" className="smoked px-10 py-8 text-center text-lg"><p>The puzzle could not be loaded. Check your connection.</p><button type="button" onClick={load} className="mt-4 min-h-11 rounded-xl border border-gold/60 px-5 hover:border-gold">Try again</button></div>
       </main>
     )
   }
@@ -66,7 +66,7 @@ function Board({ task, day }: { task: Task; day: number }) {
 
   const solved = stage === 'solved', date = new Date(day * 86_400_000).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
   const line = solved ? (answering ? 'Now try it yourself' : row > 1 && last === day ? `${row} days in a row` : 'Well done') : missed ? 'Not that one. Try again' : answering ? 'Watch the answer' : before && !ply ? 'You have solved this one. Play it again if you like' : `You are ${SIDE[me]}. Find the best move`
-  const button = 'min-h-11 border-b border-gold/60 px-0.5 transition-colors hover:border-gold disabled:border-gold/20 disabled:text-ivory/40'
+  const button = 'min-h-11 rounded-xl border border-ivory/20 bg-obsidian/45 px-5 text-ivory/90 backdrop-blur-md transition-colors hover:border-ivory/50 hover:text-ivory disabled:opacity-45'
   return (
     <main className="pointer-events-none absolute inset-0">
       <div className="pointer-events-auto"><Back to="/play">Main menu</Back></div>
@@ -75,11 +75,11 @@ function Board({ task, day }: { task: Task; day: number }) {
         <p className="text-sm text-ivory/70">{date}<span className="wide:block"><span className="wide:hidden"> · </span>{hardness(task.rating)}</span></p>
       </header>
       <div className="lifted"><Controls home="seat" /></div>
-      <section aria-label="Puzzle" className="lifted absolute tall:inset-x-6 tall:bottom-[calc(max(.5rem,env(safe-area-inset-bottom))+4rem)] wide:bottom-8 wide:left-10 wide:w-40 short:bottom-3">
+      <section aria-label="Puzzle" className="lifted absolute tall:inset-x-6 tall:bottom-[calc(max(.5rem,env(safe-area-inset-bottom))+4rem)] wide:bottom-8 wide:left-10 wide:w-52 short:bottom-3">
         {solved && <h2 className="font-title text-4xl short:text-2xl">{answering ? 'Answer' : 'Solved'}</h2>}
         <p aria-live="polite" className={`text-lg leading-snug ${missed && !solved ? 'text-[#f0894e]' : ''}`}>{line}</p>
         {solved && <p className="text-sm text-ivory/70 short:hidden">A new puzzle comes at midnight</p>}
-        <div className="pointer-events-auto mt-2 flex gap-7">
+        <div className="pointer-events-auto mt-3 flex gap-2.5">
           {solved ? <><Action onClick={() => go('/play')} className="px-6 wide:hidden">Main menu</Action><button type="button" onClick={restart} className={button}>Play it again</button></>
             : <><button type="button" disabled={stage !== 'yours' || answering} onClick={hint} className={button}>Hint</button><button type="button" disabled={answering} onClick={() => { usePlay.getState().cancel(); seen.current = true; setAnswering(true) }} className={button}>Answer</button></>}
         </div>

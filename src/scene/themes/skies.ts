@@ -13,14 +13,14 @@ export const SKIES: Record<ThemeName, string> = {
     vec3 c = mix(middle, zenith, smoothstep(0.08, 0.75, up));
     c = mix(horizon, c, smoothstep(0.0, mix(0.12, 0.17, pow(toSun, 2.0)), up));
     float s = max(dot(d, sun), 0.0);
-    c += vec3(1.0, 0.74, 0.42) * (pow(s, 60.0) * 0.16 + pow(s, 500.0) * 1.6);
+    c += vec3(1.0, 0.60, 0.26) * (pow(s, 60.0) * 0.14 + pow(s, 500.0) * 0.08);
     return c;
   }`,
   night: /* glsl */ `
   vec3 skyOf(vec3 d, vec3 sun) {
     float up = max(d.y, 0.0), s = max(dot(d, sun), 0.0);
     vec3 c = mix(vec3(.022, .042, .058), vec3(.0035, .0095, .0165), smoothstep(0.0, .34, up));
-    c += vec3(.62, .74, .84) * (pow(s, 14.0) * .022 + pow(s, 160.0) * .060);          // the air round the moon
+    c += vec3(.62, .74, .84) * (pow(s, 14.0) * .022 + pow(s, 160.0) * .030);          // the air round the moon
     return c;
   }`,
   aurora: /* glsl */ `

@@ -15,7 +15,7 @@ export type Theme = {
     shade: RGB; lit: RGB; edge: RGB            // cloud in shadow, cloud in open light, and the rim that faces the light
     gaps: boolean                              // openings that look down into the night
     stars: number                              // how crowded the sky is, 0 for none
-    moon: boolean; aurora: boolean
+    sun: boolean; moon: boolean; aurora: boolean
   }
   below: { cloud: RGB; warm: RGB }             // what the glass sees beneath it
   panels: Panel[]                              // soft lamps that draw the long highlights on the pieces
@@ -29,9 +29,9 @@ const dir = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z).norm
 
 export const THEMES: Record<ThemeName, Theme> = {
   dusk: {
-    name: 'dusk', sun: dir(-.92, .2, -.40), exposure: 1.15,
-    light: { color: '#ffd9b4', power: 1.45, at: [-14.4, 6.4, -6.26] }, fill: { color: '#cfdde0', power: .5 },
-    clouds: { shade: [.034, .104, .178], lit: [.066, .1353, .198], edge: [.24, .144, .072], gaps: false, stars: 0, moon: false, aurora: false },
+    name: 'dusk', sun: dir(-.955, .150, -.25), exposure: 1.15,
+    light: { color: '#ffd2a4', power: 1.75, at: [-15, 6.4, -4.7] }, fill: { color: '#cfdde0', power: .5 },
+    clouds: { shade: [.034, .104, .178], lit: [.066, .1353, .198], edge: [.24, .144, .072], gaps: false, stars: 0, sun: true, moon: false, aurora: false },
     below: { cloud: [.050, .066, .074], warm: [.150, .110, .070] },
     panels: [
       { color: '#ffe2b8', power: 7, size: [5, 15], at: [-27, 11, -9] },       // the low sun, stretched tall
@@ -44,7 +44,7 @@ export const THEMES: Record<ThemeName, Theme> = {
   night: {
     name: 'night', sun: dir(.12, .165, -.98), exposure: 1.15,
     light: { color: '#cfe0ee', power: 1.15, at: [-7, 9, -12] }, fill: { color: '#a9bcc8', power: .35 },
-    clouds: { shade: [.010, .024, .036], lit: [.040, .062, .078], edge: [.30, .36, .41], gaps: true, stars: 1, moon: true, aurora: false },
+    clouds: { shade: [.010, .024, .036], lit: [.040, .062, .078], edge: [.30, .36, .41], gaps: true, stars: 1, sun: false, moon: true, aurora: false },
     below: { cloud: [.016, .026, .034], warm: [.030, .038, .044] },
     panels: [
       { color: '#dfeaf2', power: 5, size: [4.5, 15], at: [-25, 12, -13] },
@@ -62,7 +62,7 @@ export const THEMES: Record<ThemeName, Theme> = {
   aurora: {
     name: 'aurora', sun: dir(-.45, .5, -.74), exposure: 1.15,
     light: { color: '#d6e8da', power: 1.1, at: [-10, 9, -10] }, fill: { color: '#b4ccc4', power: .4 },
-    clouds: { shade: [.011, .027, .035], lit: [.036, .056, .062], edge: [.05, .085, .075], gaps: false, stars: .7, moon: false, aurora: true },
+    clouds: { shade: [.011, .027, .035], lit: [.036, .056, .062], edge: [.05, .085, .075], gaps: false, stars: .7, sun: false, moon: false, aurora: true },
     below: { cloud: [.020, .040, .042], warm: [.030, .056, .050] },
     panels: [
       { color: '#cfeeda', power: 4.6, size: [5, 16], at: [-26, 12, -11] },

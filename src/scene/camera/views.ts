@@ -14,7 +14,7 @@ export type ViewSpec = { eye: [number, number, number]; look: [number, number, n
 const VIEWS: Record<Exclude<ViewName, 'tour'>, ViewSpec> = {
   seat: { eye: [0, 9.6, 8.8], look: [0, -.55, .42], fov: 38, fill: .90, tall: .84 },   // a player leaning in: high enough that no pawn hides the middle of the square behind it
   replay: { eye: [0, 9.2, 9.6], look: [0, -.4, .3], fov: 38, fill: .80, tall: .70, slide: [0, -.075], upright: { fill: .92, slide: [0, -.02] } },
-  low: { eye: [6.6, 3.5, 10.6], look: [.2, .2, 0], fov: 40, fill: .95, tall: .86 },
+  low: { eye: [7.2, 4.6, 8.6], look: [.15, -.55, .35], fov: 38, fill: .94, tall: .86 },
   close: { eye: [1.75, 1.42, 6.9], look: [.1, .72, 2.6], fov: 34, fill: 9, tall: 9 },
   above: { eye: [0, 14.2, 4.2], look: [0, 0, .12], fov: 38, fill: .94, tall: .84 },
   menu: { eye: [-7.4, 5.6, 9.4], look: [0, -.2, 0], fov: 36, fill: .60, tall: .80, slide: [.185, .02], upright: { fill: 1.18, slide: [0, -.13] } },

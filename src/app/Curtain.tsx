@@ -1,3 +1,5 @@
+import { Logo } from '@/ui/Logo'
+
 /* Covers the page while the scene loads, or says why it cannot. Two lines meet in the middle, as the two kings will. */
 export function Curtain({ open, quick, problem }: { open: boolean; quick?: boolean; problem?: string }) {
   return (
@@ -7,7 +9,7 @@ export function Curtain({ open, quick, problem }: { open: boolean; quick?: boole
       className={`pointer-events-none fixed inset-0 z-10 grid place-items-center bg-obsidian px-6 text-center transition-opacity motion-reduce:transition-none ${quick ? 'duration-300' : 'duration-[1400ms]'} ${open ? 'opacity-0' : 'opacity-100'}`}
     >
       <div>
-        <p className="font-title text-4xl">Skygambit</p>
+        <Logo className="mx-auto w-72" />
         {problem ? (
           <p className="mt-6 max-w-sm leading-relaxed">{problem}</p>
         ) : (

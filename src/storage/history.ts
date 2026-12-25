@@ -1,4 +1,4 @@
-import { createStore, del, entries, get, set } from 'idb-keyval'
+import { clear, createStore, del, entries, get, set } from 'idb-keyval'
 import { recordOf, type GameRecord } from '@/core/record'
 import type { Mark } from '@/core/replay'
 import type { GameState } from '@/core/types'
@@ -24,6 +24,7 @@ export async function listGames(): Promise<GameRecord[]> {
 }
 export async function readGame(id: string): Promise<GameRecord | undefined> { await writing; return get(id, games) }
 export async function dropGame(id: string) { queue(() => del(id, games)); queue(() => del(id, marks)); await writing }
+export async function dropAll() { queue(() => clear(games)); queue(() => clear(marks)); await writing }
 
 /* Analysis takes a while, so it is kept too. `line` is the moves it belongs to: a game may have gone on since. */
 export function keepMarks(id: string, line: string, found: (Mark | null)[]) { queue(() => set(id, { v: 1, line, found }, marks)) }

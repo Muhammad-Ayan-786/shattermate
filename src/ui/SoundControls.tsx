@@ -17,9 +17,9 @@ export function MusicSlider() {
 export function MusicButton() {
   const { playing, music, set } = useSettings(), on = playing && music > 0
   return (
-    <button type="button" onClick={() => set(on ? { playing: false } : { playing: true, music: music || .5 })} className="group flex min-h-11 items-center gap-3 text-ivory">
-      <span className="text-gold">{on ? <StopIcon /> : <PlayIcon />}</span>
-      <span className="border-b border-gold/40 pb-0.5 transition-colors group-hover:border-gold">{on ? 'Stop music' : 'Play music'}</span>
+    <button type="button" onClick={() => set(on ? { playing: false } : { playing: true, music: music || .5 })} className="group flex min-h-11 items-center gap-3 text-ivory [&_svg]:size-4">
+      <span className="grid size-9 place-items-center rounded-full border border-gold/60 text-gold transition-colors group-hover:bg-gold group-hover:text-obsidian">{on ? <StopIcon /> : <PlayIcon />}</span>
+      <span>{on ? 'Stop music' : 'Play music'}</span>
     </button>
   )
 }

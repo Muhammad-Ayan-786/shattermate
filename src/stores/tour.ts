@@ -1,4 +1,5 @@
-/* How far the landing page has been scrolled, in screens, and how slowly the pieces move there. Read every frame, so it is not React state. */
-export const tour = { at: 0, pace: 1 }
-/* The scroll positions the page, the camera and the pieces agree on. */
-export const STOPS = { cloud: 1.35, capture: 2.2, themes: 3.4, covered: 4.25, leaving: 4.9, end: 5.9 }
+/* Where the landing page's film is, how slowly the pieces move there, how long the camera has rested at a scene,
+   and where the pointer is (-1 to 1). Read every frame, so it is not React state. */
+export const tour = { at: 0, pace: 1, rest: 0, x: 0, y: 0 }
+/* The scenes, and the moments between them that the page, the camera and the pieces agree on. */
+export const STOPS = { title: 0, glass: 1, stone: 2, cloud: 2.5, capture: 3, skies: 4, end: 5 }

@@ -3,27 +3,31 @@ import { OrbitControls } from '@react-three/drei'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { OrbitControls as Controls } from 'three-stdlib'
-import { tour } from '@/stores/tour'
+import { STOPS, tour } from '@/stores/tour'
 import { useShownTheme, useView } from '@/stores/view'
 import { calm } from '../calm'
 import { shake } from '../shake'
+import { lowestTilt, turnLimits, zoomStep } from './limits'
 import { placeAt, tourOf } from './tour'
 import { poseFor, type Pose } from './views'
 
-type Flight = { t: number; time: number; a0: number; a1: number; r0: number; r1: number; y0: number; y1: number; eye1: THREE.Vector3; look0: THREE.Vector3; look1: THREE.Vector3; fov0: number; fov1: number; slide0: Pose['slide']; slide1: Pose['slide'] }
-const ease = (t: number) => (t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2)
+type Flight = { t: number; time: number; a0: number; a1: number; r0: number; r1: number; y0: number; y1: number; eye1: THREE.Vector3; look0: THREE.Vector3; look1: THREE.Vector3; fov0: number; fov1: number; lift: number; slide0: Pose['slide']; slide1: Pose['slide'] }
+const PLAYED = new Set(['seat', 'low', 'close', 'above']), ANY: [number, number] = [-Infinity, Infinity]
+const ease = (t: number) => t * t * t * (t * (t * 6 - 15) + 10)
 
 /* Orbit and zoom by hand, and smooth arcs round the board when the view or the player changes. */
 export function CameraRig() {
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera
   const aspect = useThree((s) => s.size.width / s.size.height || 1)        // a window without height has no shape
   const { view, side, asked, free } = useView(), theme = useShownTheme()
-  const path = useMemo(() => tourOf(aspect, theme), [aspect, theme]), goal = useRef<Pose>({ eye: new THREE.Vector3(), look: new THREE.Vector3(), fov: 38, slide: [0, 0] }), jump = useRef(true)
+  const path = useMemo(() => tourOf(aspect), [aspect]), goal = useRef<Pose>({ eye: new THREE.Vector3(), look: new THREE.Vector3(), fov: 38, slide: [0, 0] }), jump = useRef(true)
   const slide = useRef<Pose['slide']>([0, 0]), swayed = useRef(0)      // how far the picture is slid aside, and how far the menu has drifted
+  const zoom = useRef<number | null>(null)        // the distance the wheel has asked for
   const controls = useRef<Controls>(null), flight = useRef<Flight | null>(null), before = useRef({ side, asked, aspect: 0 })
 
   useEffect(() => {
     const c = controls.current!
+    zoom.current = null
     const placed = before.current.aspect !== aspect        // first picture, or the window changed shape
     const turned = before.current.side !== side
     // the next player keeps the angle and distance in use now, seen from their own side
@@ -47,6 +51,7 @@ export function CameraRig() {
     flight.current = {
       t: 0, time: calm() ? .01 : turned ? 2 : 1.6, a0, a1: a0 + turn,
       r0: Math.hypot(camera.position.x, camera.position.z), r1: Math.hypot(to.eye.x, to.eye.z), y0: camera.position.y, y1: to.eye.y,
+      lift: Math.min(1, Math.abs(turn) / Math.PI) * 1.1,         // a wide swing passes over the corner of the board, not beside it
       eye1: to.eye, look0: c.target.clone(), look1: to.look, fov0: camera.fov, fov1: to.fov, slide0: slide.current, slide1: to.slide,
     }
     swayed.current = 0
@@ -59,11 +64,19 @@ export function CameraRig() {
     const down = (e: PointerEvent) => { held = [e.clientX, e.clientY] }
     const up = () => { held = null }
     const move = (e: PointerEvent) => { if (held && Math.hypot(e.clientX - held[0], e.clientY - held[1]) > 8) flight.current = null }
-    const wheel = () => { flight.current = null }
-    dom.addEventListener('pointerdown', down); dom.addEventListener('pointermove', move); dom.addEventListener('wheel', wheel, { passive: true })
+    // the wheel sets how close to come, and the camera glides there. Heard before the controls, which would jump
+    const wheel = (e: WheelEvent) => {
+      const c = controls.current
+      if (!c?.enabled) return
+      e.preventDefault(); e.stopPropagation(); flight.current = null
+      const now = camera.position.distanceTo(c.target)
+      zoom.current = THREE.MathUtils.clamp((zoom.current ?? now) * zoomStep(e), c.minDistance, c.maxDistance)
+    }
+    const box = dom.parentElement!
+    dom.addEventListener('pointerdown', down); dom.addEventListener('pointermove', move); box.addEventListener('wheel', wheel, { passive: false, capture: true })
     addEventListener('pointerup', up)
-    return () => { dom.removeEventListener('pointerdown', down); dom.removeEventListener('pointermove', move); dom.removeEventListener('wheel', wheel); removeEventListener('pointerup', up) }
-  }, [dom])
+    return () => { dom.removeEventListener('pointerdown', down); dom.removeEventListener('pointermove', move); box.removeEventListener('wheel', wheel, { capture: true }); removeEventListener('pointerup', up) }
+  }, [dom, camera])
 
   // in a replay the camera also flies: W A S D along the board, E and Q up and down
   const keys = useRef(new Set<string>()), way = useRef(new THREE.Vector3()), ahead = useRef(new THREE.Vector3())
@@ -91,6 +104,24 @@ export function CameraRig() {
     camera.position.y = THREE.MathUtils.clamp(camera.position.y, .35, 24)
   }
 
+  /* The camera glides to the distance the wheel asked for, and stays above the board and on the player's own side. */
+  const hold = (dt: number) => {
+    const c = controls.current!, arm = way.current.subVectors(camera.position, c.target)
+    let far = arm.length()
+    if (zoom.current !== null) {
+      const next = far + (zoom.current - far) * (1 - Math.exp(-dt * 7.5))
+      if (Math.abs(zoom.current - next) < .004) zoom.current = null
+      // coming close, the camera looks up from the stone to the pieces
+      if (!free) c.target.y += (THREE.MathUtils.lerp(.8, -.4, THREE.MathUtils.smoothstep(next, 5, 13)) - c.target.y) * (1 - Math.exp(-dt * 5))
+      camera.position.copy(c.target).addScaledVector(arm, next / far); far = next
+    }
+    if (free) return
+    c.maxPolarAngle = lowestTilt(c.target, far, Math.atan2(arm.x, arm.z))
+    const [from, to] = PLAYED.has(view) ? turnLimits(side) : ANY
+    c.minAzimuthAngle = from; c.maxAzimuthAngle = to
+  }
+  const loose = () => { const c = controls.current!; c.maxPolarAngle = 1.5; [c.minAzimuthAngle, c.maxAzimuthAngle] = ANY }
+
   /* The picture slides aside to make room for text, and slides a little when it shakes. The camera itself does not move for either. */
   const place = (dt: number, time: number) => {
     let [x, y] = slide.current
@@ -103,11 +134,18 @@ export function CameraRig() {
     else if (camera.view?.enabled) camera.clearViewOffset()
   }
 
-  /* On the landing page the camera follows the scroll. */
+  const lean = useRef({ x: 0, y: 0 })
+  /* On the landing page the camera follows the film. At rest it drifts, and leans a little with the pointer. */
   const follow = (dt: number, time: number) => {
     const g = goal.current, c = controls.current!, still = calm(), k = jump.current || still ? 1 : 1 - Math.exp(-dt * 9)
     placeAt(path, tour.at, still, g)
-    if (!still) g.eye.applyAxisAngle(camera.up, Math.sin(time * .13) * .05)
+    if (!still) {
+      const arm = way.current.subVectors(g.eye, g.look), far = arm.length(), l = lean.current, s = 1 - Math.exp(-dt * 3), near = Math.abs(tour.at - STOPS.capture) < .06
+      l.x += (tour.x - l.x) * s; l.y += (tour.y - l.y) * s
+      // round the breaking pieces it keeps turning, slower and slower
+      arm.applyAxisAngle(camera.up, Math.sin(time * .16) * .035 - l.x * .05 + (near ? (1 - Math.exp(-tour.rest * .22)) * .5 : 0))
+      g.eye.addVectors(g.look, arm); g.eye.y = Math.max(g.eye.y + l.y * far * .02, tour.at > 2.2 && tour.at < 2.7 ? -9 : .5)
+    }
     jump.current = false
     camera.position.lerp(g.eye, k); c.target.lerp(g.look, k)
     camera.fov += (g.fov - camera.fov) * k
@@ -123,6 +161,7 @@ export function CameraRig() {
       camera.position.lerp(controls.current!.target, Math.min(dt, .05) * .05); camera.lookAt(controls.current!.target)
     }
     if (!f) {
+      hold(Math.min(dt, .05))
       if (free) { fly(Math.min(dt, .05)); stay() }
       if (view === 'menu' && !calm()) {                       // the menu's board drifts slowly from side to side
         swayed.current += Math.min(dt, .05)
@@ -131,9 +170,10 @@ export function CameraRig() {
       place(dt, clock.elapsedTime)
       return
     }
+    loose()
     f.t = Math.min(1, f.t + Math.min(dt, .05) / f.time)
     const k = ease(f.t), a = f.a0 + (f.a1 - f.a0) * k, r = f.r0 + (f.r1 - f.r0) * k
-    camera.position.set(Math.sin(a) * r, f.y0 + (f.y1 - f.y0) * k, Math.cos(a) * r)
+    camera.position.set(Math.sin(a) * r, f.y0 + (f.y1 - f.y0) * k + Math.sin(k * Math.PI) * f.lift, Math.cos(a) * r)
     controls.current!.target.lerpVectors(f.look0, f.look1, k)
     camera.fov = f.fov0 + (f.fov1 - f.fov0) * k
     slide.current = [f.slide0[0] + (f.slide1[0] - f.slide0[0]) * k, f.slide0[1] + (f.slide1[1] - f.slide0[1]) * k]
@@ -142,5 +182,5 @@ export function CameraRig() {
     if (f.t === 1) flight.current = null
   }, -2)
 
-  return <OrbitControls ref={controls} enabled={view !== 'tour' && view !== 'clash'} enablePan={free} screenSpacePanning={false} dampingFactor={.06} minDistance={free ? 1.4 : 3.2} maxDistance={46} minPolarAngle={.12} maxPolarAngle={1.5} />
+  return <OrbitControls ref={controls} enabled={view !== 'tour' && view !== 'clash'} enablePan={free} screenSpacePanning={false} dampingFactor={.06} minDistance={free ? 1.4 : 3.6} maxDistance={46} minPolarAngle={.12} maxPolarAngle={1.5} />
 }

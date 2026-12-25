@@ -6,13 +6,13 @@ import { soloSide } from '@/core/seats'
 import type { GameState } from '@/core/types'
 import { describeGame } from '@/core/words'
 import { prepare } from '@/engine/engine'
-import { dropGame, readGame } from '@/storage/history'
+import { readGame } from '@/storage/history'
 import { usePlay } from '@/stores/game'
 import { useView } from '@/stores/view'
 import { Back } from '@/ui/controls'
 import { Controls, MoveList } from '@/ui/Hud'
 import { FirstIcon, LastIcon, NextIcon, PauseIcon, PlayIcon, PreviousIcon } from '@/ui/icons'
-import { when } from './History'
+import { forget, when } from './History'
 import { shown } from './shown'
 import { useAnalysis } from './useAnalysis'
 
@@ -92,13 +92,10 @@ function Film({ record, states }: { record: GameRecord; states: GameState[] }) {
   }
   async function remove() {
     if (!sure) { setSure(true); return }
-    const { leave, start } = usePlay.getState()
-    leave()
-    if (usePlay.getState().state.id === record.id) start()         // it was also the game on the board
-    await dropGame(record.id)
+    await forget(record.id)
     go('/history', { replace: true })
   }
-  const button = 'min-h-11 border-b border-gold/60 px-0.5 transition-colors hover:border-gold'
+  const button = 'min-h-11 rounded-xl border border-ivory/20 bg-obsidian/45 px-5 text-ivory/90 backdrop-blur-md transition-colors hover:border-ivory/50 hover:text-ivory disabled:opacity-45'
   return (
     <main className="pointer-events-none absolute inset-0">
       <div className="pointer-events-auto"><Back to="/history">History</Back></div>
@@ -109,7 +106,7 @@ function Film({ record, states }: { record: GameRecord; states: GameState[] }) {
         <div className="pointer-events-auto mt-2 flex gap-6 wide:flex-col wide:items-start wide:gap-1 short:mt-0 short:flex-row short:gap-5">
           {!final.result && <button type="button" onClick={resume} className={button}>Resume</button>}
           <button type="button" aria-pressed={asked} onClick={() => { setAsked(!asked); if (!asked) prepare().catch(() => {}) }} className={button}>{asked ? 'Hide analysis' : 'Analyse'}</button>
-          <button type="button" onClick={remove} onBlur={() => setSure(false)} className={`${button} text-ivory/75`}>{sure ? 'Yes, remove it' : 'Remove'}</button>
+          <button type="button" onClick={remove} onBlur={() => setSure(false)} className={`${button} text-ivory/75`}>{sure ? 'Yes, delete it' : 'Delete'}</button>
         </div>
       </header>
       <div className="lifted"><Controls home="replay" free /><MoveList moves={final.moves} at={at} pick={step} /></div>

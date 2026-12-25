@@ -13,14 +13,14 @@ export function GameMenu({ open, close, rematch }: { open: boolean; close: () =>
     if (open && !d.open) { setSure(false); d.showModal() }
     if (!open && d.open) d.close()
   }, [open])
-  const item = 'min-h-12 w-full border-b border-gold/25 text-left text-lg text-ivory/85 transition-colors last:border-0 hover:text-ivory disabled:text-ivory/40'
+  const item = '-mx-4 block min-h-12 w-[calc(100%+2rem)] rounded-lg px-4 text-left text-lg text-ivory/85 transition-colors enabled:hover:bg-ivory/8 enabled:hover:text-ivory disabled:text-ivory/35'
   return (
     <dialog
       ref={box} aria-labelledby="game-menu" onClose={close} onClick={(e) => { if (e.target === e.currentTarget) close() }}
       className="smoked m-auto w-80 p-0 text-ivory backdrop:bg-obsidian/55"
     >
       <div className="px-9 pt-7 pb-5 short:pt-3 short:pb-2">
-        <h2 id="game-menu" className="mb-3 font-title text-3xl short:mb-1 short:text-2xl">{over ? 'Game over' : 'Paused'}</h2>
+        <h2 id="game-menu" className="mb-4 font-title text-4xl leading-none short:mb-1 short:text-2xl">{over ? 'Game over' : 'Paused'}</h2>
         <button type="button" className={item} onClick={close}>{over ? 'Look at the board' : 'Continue'}</button>
         {over && <button type="button" className={item} onClick={() => { close(); rematch() }}>Rematch</button>}
         <button type="button" className={item} onClick={() => go(solo ? '/play/new/computer' : '/play/new')}>New game</button>

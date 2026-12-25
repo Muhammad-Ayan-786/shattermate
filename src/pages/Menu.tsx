@@ -1,8 +1,10 @@
 import { useLayoutEffect, useState } from 'react'
 import { Link } from 'react-router'
+import { BRAND } from '@/core/brand'
 import { unfinished, usePlay } from '@/stores/game'
 import { takeOpening } from '@/stores/opening'
 import { useView } from '@/stores/view'
+import { Logo } from '@/ui/Logo'
 
 const ITEMS: { text: string; to: string }[] = [
   { text: 'Play Computer', to: '/play/new/computer' }, { text: 'Two Players', to: '/play/new' }, { text: 'Daily Puzzle', to: '/puzzle' }, { text: 'History', to: '/history' }, { text: 'Settings', to: '/settings' },
@@ -23,7 +25,7 @@ export function Menu() {
   if (hidden) return <main className="absolute inset-0" />
   return (
     <main className="absolute inset-0 wide:bg-[linear-gradient(to_right,rgb(11_11_13/.72),transparent_58%)] tall:bg-[linear-gradient(to_top,rgb(11_11_13/.86)_22%,transparent_62%)]">
-      <h1 className="lifted arrive absolute font-title wide:top-12 wide:left-[7.5vw] wide:text-[2rem] tall:inset-x-0 tall:top-[max(3.5rem,7vh)] tall:text-center tall:text-5xl short:top-5 short:text-2xl">Skygambit</h1>
+      <h1 className="arrive absolute wide:top-14 wide:left-[7.5vw] tall:inset-x-0 tall:top-[max(3.5rem,8vh)] tall:flex tall:justify-center short:top-5"><Link to="/" title="To the front page" aria-label={`${BRAND.name}, to the front page`} className="-m-3 block rounded-xl p-3 transition-[scale,filter] duration-300 hover:scale-[1.03] hover:brightness-110"><Logo className="w-72 drop-shadow-[0_2px_12px_rgb(11_11_13/.8)] tall:w-76 short:w-52" /></Link></h1>
       <nav aria-label="Main menu" className="arrive absolute wide:top-[54%] wide:left-[7.5vw] wide:-translate-y-1/2 tall:inset-x-7 tall:bottom-[max(2.5rem,env(safe-area-inset-bottom))] sm:tall:inset-x-16">
         <ul className="flex flex-col wide:gap-[1.4vh]" onPointerLeave={() => setOver(null)}>
           {items.map(({ text, to }) => (

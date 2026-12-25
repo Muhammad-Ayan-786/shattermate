@@ -1,4 +1,6 @@
-# Skygambit: requirements and design
+# Shattermate: requirements and design
+
+The project began as Skygambit; the folder and the saves on players' devices keep that name. The new name waits for the user's approval.
 
 Version 1. A cinematic 3D chess game for the browser, with no backend.
 Working rules and progress live in `CLAUDE.md`. Credits and licences live in `CREDITS.md`.
@@ -62,7 +64,7 @@ Where your plan, the Stitch designs, the pictures and the prototype disagree, th
 ### 3.4 Pages
 | Route | Page | Design file |
 |---|---|---|
-| `/` | Landing: live board, flight through clouds, slow-motion capture, four themes, Play Now | 01, 02 |
+| `/` | Landing: a film in six scenes, with Play now | 01, 02 |
 | `/play` | Main menu: the floating board itself, camera drifting | 03, 08 |
 | `/play/new`, `/play/new/computer` | Setup: clock and theme; against the computer also difficulty and side | 04 |
 | `/play/game` | The game, HUD and game over | 05, 06, 09 |
@@ -70,14 +72,14 @@ Where your plan, the Stitch designs, the pictures and the prototype disagree, th
 | `/history`, `/history/:id` | Saved games, resume, replay, analysis | none, follows 03 and 05 |
 | `/settings` | Quality, sound, music, theme, takebacks, camera swing, handoff dim | 07 |
 
-The landing page shows a photograph of the game at once and the live board fades in over it. Scrolling then moves the camera: from the board down into the cloud, up beside a rook taking a rook in slow motion, and round it. The four themes fade in as tall pictures; choosing one sets the player's theme. The page ends on the live board in that theme. Without 3D support the page still shows its pictures. With reduced motion the camera goes from stop to stop without flying.
+The landing page is a film in six scenes: the two kings before the sun, glass, obsidian, a rook shattering a rook in slow motion, the same board under four skies, and the board from high above. One turn of the wheel, one swipe or one key is one scene; the camera flies there and stays a moment, so nobody can rush past the capture. The bar at the side goes to any scene. It opens with a photograph of the game at once and the live board fades in over it. The four skies are photographs from one camera; they always take turns. Picking one shows it at once and makes it the player's theme; the round goes on from there. With reduced motion the camera goes from scene to scene without flying.
 
 One 3D scene stays mounted behind every page, so moving between pages is a camera move and not a reload.
 
 ### 3.5 Saves
 - Autosave after every move, on this device only. A refresh returns to the same position, clocks included. The clocks stand still while the page is closed, hidden or behind the menu.
 - The game in progress and the settings are kept in localStorage, which still works while a page is closing. History uses idb-keyval, in the browser's own database on this device.
-- History keeps finished and unfinished games that have at least one move. Unfinished games can be resumed, any game can be removed. A damaged record is left out of the list. Starting a new game no longer drops the old one.
+- History keeps finished and unfinished games that have at least one move. Unfinished games can be resumed, any game can be deleted, one at a time or all together, after one more question; an unfinished one also leaves the board. A damaged record is left out of the list. Starting a new game no longer drops the old one.
 - Replay steps or plays through a game with a free camera: drag, scroll or pinch, and W A S D with E and Q to fly. It ignores the clocks.
 - Analysis adds an evaluation, the best move as an arrow, what the last move was worth and a line of White's chances. The engine runs at full strength over 60,000 positions per move, the position on screen first. What it finds is kept.
 - A move is "not the best", "a mistake" or "a big mistake" when it gives away 10, 20 or 30 of 100 winning chances.
@@ -199,6 +201,9 @@ Targets: 60 fps on a normal laptop, at least 30 fps on a mid-range phone.
 - Phase 9 frame rates in a two-player game, standing still / during moves, captures and swings: Low 58 / 53, Medium 54 / 50, High 29 / 23 at 1920 × 1080; High 59 / 52 at 1280 × 800.
 - Phase 9, 375 × 812 with the processor slowed four times: Low 59 fps, Medium 47 fps. This imitates a phone's processor but not its graphics chip. No real phone has been measured yet: Settings shows the frame rate, so opening it on a phone gives the answer.
 - Phase 10, same laptop: the opening lasts 3.9 seconds. Kings meeting / blast / pieces landing, 1920 × 1080: Low 60 / 57 / 51 fps, Medium 55 / 43 / 38, High 28 / 26 / 21; 1280 × 800 Medium 59 / 53 / 60. Main menu in Lighthouse on a computer 88 / 100 / 100 / 100, landing page 100 / 100 / 100 / 100.
+- After the new look (phase 11), same laptop, 1920 × 1080, two-player game, standing still / captures and swings: Low 60 / 59, Medium 60 / 55, High 31 / 26 fps. Landing page at Medium: 60 fps at rest, 48 to 57 while the camera flies, about 37 in the first three seconds. Lighthouse 13.9.1: landing page on a computer 100 / 100 / 100 / 100, on its imitated phone 78 / 100 / 100 / 100, main menu on a computer 70 / 100 / 100 / 100. The menu was 88 before: the logo on the loading screen is now a drawing, which Lighthouse does not count as content, so it waits for the menu itself.
+- Touch-ups after that (picture logo, new button, old walls), same laptop, finished version, Medium, 1920 × 1080, three / nine seconds after opening: landing page 31 / 54 fps, choosing a game 46 / 56, computer setup 51 / 59, history 39 / 60, puzzle 55 / 60. Two-player game standing still / captures and swings: 60 / 51 on Medium and on Low at first; later, with the laptop warm, 50 to 58 / 40 to 44, while the version committed before the new look gave 59 to 60 / 44 to 47 in the same minutes. Screens are ready after 0.1 to 2.6 s. Lighthouse 13.9.1: landing page on a computer 95 / 100 / 100 / 100, on its imitated phone 77 to 79 / 100 / 100 / 100, main menu on a computer 98 / 100 / 100 / 100 (70 before, now that the logo is a picture).
+- With the new sun, same laptop and method, Medium, 1920 × 1080, three / nine seconds after opening: landing page 30 / 52 fps, history 55 / 57, game 60 / 60.
 - Only measured numbers are reported.
 
 ## 7. Accessibility
@@ -220,9 +225,10 @@ Each phase ends with how to run it, what to look at, and a stop until you approv
 | 5 | Computer opponent | Hard beats Medium and Medium beats Easy over a measured match; the screen never freezes while it thinks |
 | 6 | Night, Aurora, Marble Hall | Both sides are easy to tell apart in all four; speed is measured in each |
 | 7 | History, replay, analysis, daily puzzle | Games can be resumed, replayed and analysed; the puzzle changes daily |
-| 8 | Landing page | Scrolling plays the full sequence; the first screen appears before the 3D loads |
+| 8 | Landing page (made new in phase 11) | Scrolling plays the full sequence; the first screen appears before the 3D loads |
 | 9 | Phones, quality, tests, speed, release | Targets measured; tests pass; Stockfish's licence duties explained; deployed free on Cloudflare Pages, only after you say so |
 | 10 | Opening: the glass king slides in from one side and the obsidian king from the other, both in full 3D. They clash in the middle, a big blast, and the game opens out of it. Replaces the plain loading screen | You approve it. It can be skipped, and is calm when the system asks for less motion |
+| 11 | New look: name, logo, tab icon, landing page, clouds, sun and Moon, taken pieces, camera limits, all panels and controls, move list on or off | You approve it, the name included |
 
 ## 9. Publishing
 Cloudflare Pages, free plan, only when the user says so. Checked against its documentation on 25 December 2026: files up to 25 MB (the largest here is 10 MB) and 20,000 files (here about 45). Addresses such as `/play` work without any setting because there is no `404.html`. `public/_headers` lets browsers keep the fingerprinted files. A project made by uploading a folder cannot be joined to Git later.

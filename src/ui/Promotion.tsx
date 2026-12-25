@@ -1,13 +1,14 @@
 import { useEffect, useRef } from 'react'
 import type { Promotion as Choice } from '@/core/types'
 import { usePlay } from '@/stores/game'
+import { PieceIcon } from './icons'
 
 const CHOICES: [Choice, string][] = [['q', 'Queen'], ['r', 'Rook'], ['b', 'Bishop'], ['n', 'Knight']]
 
 /* Asks what a pawn should become. Escape or a press outside takes the move back. */
 export function Promotion() {
   const asking = usePlay((s) => s.promoting), promote = usePlay((s) => s.promote)
-  const box = useRef<HTMLDialogElement>(null), pressed = useRef(false)
+  const turn = usePlay((s) => s.state.turn), box = useRef<HTMLDialogElement>(null), pressed = useRef(false)
   useEffect(() => {
     const d = box.current!
     if (asking && !d.open) { pressed.current = false; d.showModal() }
@@ -25,14 +26,15 @@ export function Promotion() {
       onCancel={(e) => { e.preventDefault(); promote(null) }}
       className="smoked m-auto p-0 text-ivory backdrop:bg-obsidian/40"
     >
-      <div className="px-8 pt-6 pb-5 sm:px-10">
-        <h2 id="promotion-title" className="text-center font-title text-2xl">Promote to</h2>
-        <div className="mt-4 grid grid-cols-2 gap-x-8 gap-y-1 sm:grid-cols-4">
+      <div className="px-5 py-6 sm:px-7">
+        <h2 id="promotion-title" className="text-center font-title text-3xl leading-none">Promote to</h2>
+        <div className="mt-6 grid grid-cols-4 gap-2">
           {CHOICES.map(([kind, name]) => (
             <button
               key={kind} type="button" value={kind} onClick={(e) => { if (real(e)) promote(kind) }}
-              className="min-h-12 min-w-20 border-b border-gold/40 text-lg transition-colors hover:border-gold focus-visible:border-gold"
+              className="flex min-w-18 flex-col items-center gap-3 rounded-lg border border-ivory/12 bg-ivory/[.03] px-2 pt-4 pb-3 transition-colors hover:border-gold hover:bg-gold/16 sm:min-w-24"
             >
+              <PieceIcon kind={kind} side={turn} className="h-14 w-9" />
               {name}
             </button>
           ))}

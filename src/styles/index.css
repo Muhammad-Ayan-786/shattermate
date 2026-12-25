@@ -6,7 +6,6 @@
   --color-ivory: #ede6d6;
   --color-gold: #c6a15b;
   --color-ember: #e0702f;
-  --font-title: 'Bodoni Moda Variable', 'Bodoni MT', Didot, serif;
   --font-control: 'Hanken Grotesk Variable', system-ui, sans-serif;
 }
 
@@ -20,22 +19,44 @@
   body { margin: 0; overflow: hidden; background: var(--color-obsidian); color: var(--color-ivory); font-family: var(--font-control); }
   button { cursor: pointer; }
   dialog { pointer-events: auto; }        /* the layer they open from lets clicks through to the board */
+  /* thin and quiet, without the arrows a browser would draw. Firefox has only the second way */
+  ::-webkit-scrollbar { width: 11px; height: 11px; }
+  ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+  ::-webkit-scrollbar-thumb { border: 4px solid transparent; border-radius: 99px; background: rgb(198 161 91 / .5) content-box; }
+  ::-webkit-scrollbar-thumb:hover { background-color: var(--color-gold); }
+  @supports not selector(::-webkit-scrollbar) { * { scrollbar-width: thin; scrollbar-color: rgb(198 161 91 / .5) transparent; } }
   :focus-visible { outline: 1px solid var(--color-gold); outline-offset: 4px; }
   [role=application]:focus-visible { outline-offset: -4px; }
 }
 
 /* text laid straight over the scenery */
 @utility lifted { text-shadow: 0 0 3px rgb(11 11 13 / .7), 0 1px 14px rgb(11 11 13 / .9); }
-@utility smoked { background: rgb(11 11 13 / .55); border: 1px solid rgb(198 161 91 / .35); border-radius: 3px; backdrop-filter: blur(14px); scrollbar-width: thin; scrollbar-color: rgb(198 161 91 / .45) transparent; }
+/* the same for large titles: a breath of shade that grows with the letters. Nothing near it may cut it off (overflow, clip-path), or its edge shows as a box */
+@utility lifted-title { text-shadow: 0 .012em .03em rgb(11 11 13 / .30), 0 .02em .20em rgb(11 11 13 / .34); }
+@utility smoked {
+  background: linear-gradient(160deg, rgb(24 24 28 / .66), rgb(11 11 13 / .70)); border: 1px solid rgb(237 230 214 / .13); border-radius: 14px;
+  backdrop-filter: blur(22px) saturate(1.15); box-shadow: 0 1px 0 rgb(255 255 255 / .07) inset, 0 28px 70px -20px rgb(0 0 0 / .65);
+}
+/* headings, and the large words over the scene */
+@utility font-title { font-family: var(--font-control); font-weight: 300; letter-spacing: -.025em; }
+/* the few words a game announces */
+@utility herald { font-family: var(--font-control); font-weight: 250; letter-spacing: .20em; margin-right: -.20em; text-transform: uppercase; }
 
-/* a thin gold line with a diamond on it */
+/* a slim groove, filled with gold up to a small pearl */
 @utility line-slider {
   appearance: none; background: transparent; cursor: pointer;
-  &::-webkit-slider-runnable-track { height: 1px; background: linear-gradient(to right, var(--color-gold) var(--at), rgb(198 161 91 / .35) var(--at)); }
-  &::-moz-range-track { height: 1px; background: rgb(198 161 91 / .35); }
-  &::-moz-range-progress { height: 1px; background: var(--color-gold); }
-  &::-webkit-slider-thumb { appearance: none; width: 11px; height: 11px; margin-top: -5px; background: var(--color-gold); rotate: 45deg; }
-  &::-moz-range-thumb { width: 11px; height: 11px; border: 0; border-radius: 0; background: var(--color-gold); rotate: 45deg; }
+  &::-webkit-slider-runnable-track { height: 4px; border-radius: 9px; background: linear-gradient(to right, var(--color-gold) var(--at), rgb(237 230 214 / .16) var(--at)); }
+  &::-moz-range-track { height: 4px; border-radius: 9px; background: rgb(237 230 214 / .16); }
+  &::-moz-range-progress { height: 4px; border-radius: 9px; background: var(--color-gold); }
+  &::-webkit-slider-thumb { appearance: none; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: radial-gradient(circle at 35% 28%, #fff, var(--color-ivory) 38%, #a89c84); box-shadow: 0 2px 6px rgb(0 0 0 / .55); transition: box-shadow .2s; }
+  &:hover::-webkit-slider-thumb, &:focus-visible::-webkit-slider-thumb { box-shadow: 0 2px 6px rgb(0 0 0 / .55), 0 0 0 6px rgb(198 161 91 / .22); }
+  &::-moz-range-thumb { width: 18px; height: 18px; border: 0; border-radius: 50%; background: radial-gradient(circle at 35% 28%, #fff, var(--color-ivory) 38%, #a89c84); box-shadow: 0 2px 6px rgb(0 0 0 / .55); }
+}
+/* light that passes once over a gold button */
+@utility gleam {
+  position: relative; overflow: hidden; isolation: isolate;
+  &::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(105deg, transparent 38%, rgb(255 248 228 / .75) 50%, transparent 62%); transform: translateX(-110%); }
+  &:hover::after { transform: translateX(110%); transition: transform .75s cubic-bezier(.3, .1, .2, 1); }
 }
 @utility arrive { animation: arrive .7s ease-out both; @media (prefers-reduced-motion: reduce) { animation: none; } }
 
@@ -48,4 +69,36 @@
 @keyframes fall { from { transform: translateY(-100%) } to { transform: translateY(200%) } }
 @keyframes think { 50% { border-color: rgb(198 161 91 / .2) } }
 @keyframes arrive { from { opacity: 0; transform: translateY(10px) } }      /* not `translate`: panels are centred with that */
+/* one sky passes over another, with a soft edge */
+@utility sweep {
+  mask-image: linear-gradient(105deg, #000 42%, transparent 58%); mask-size: 260% 100%; mask-repeat: no-repeat; animation: sweep 1.7s cubic-bezier(.45, 0, .2, 1) both;
+  @media (prefers-reduced-motion: reduce) { mask-image: none; animation: none; }
+}
+@keyframes sweep { from { mask-position: 100% 0 } to { mask-position: 0 0 } }
+/* the logo arrives: letters spread from the middle, the kings meet, a spark, and light runs over the gold now and then */
+@utility logo-letters { animation: logo-letters 1.5s cubic-bezier(.2, .7, .2, 1) both; @media (prefers-reduced-motion: reduce) { animation: none; } }
+@utility logo-left { animation: logo-left 1.25s cubic-bezier(.6, 0, .35, 1) both; @media (prefers-reduced-motion: reduce) { animation: none; } }
+@utility logo-right { animation: logo-right 1.25s cubic-bezier(.6, 0, .35, 1) both; @media (prefers-reduced-motion: reduce) { animation: none; } }
+@utility logo-spark { background: radial-gradient(closest-side, rgb(255 247 225 / .95), rgb(255 206 120 / .45) 35%, transparent); animation: logo-spark .9s 1.08s ease-out both; @media (prefers-reduced-motion: reduce) { display: none; } }
+@utility logo-light { mask-size: 100% 100%; overflow: hidden; @media (prefers-reduced-motion: reduce) { display: none; } }
+@utility logo-beam { position: absolute; inset: 0 auto 0 0; width: 16%; background: linear-gradient(105deg, transparent 15%, rgb(255 255 255 / .62) 50%, transparent 85%); animation: logo-beam 9s 2s ease-in-out infinite both; }
+@keyframes logo-letters { from { clip-path: inset(-10% 50% -10% 26%) } to { clip-path: inset(-10% -2% -10% -2%) } }
+@keyframes logo-left { from { transform: translateX(-24%); opacity: 0 } 40% { opacity: 1 } 88% { transform: translateX(.35%) } to { transform: none } }
+@keyframes logo-right { from { transform: translateX(24%); opacity: 0 } 40% { opacity: 1 } 88% { transform: translateX(-.35%) } to { transform: none } }
+@keyframes logo-spark { from { opacity: 0; scale: .2 } 18% { opacity: 1; scale: 1 } to { opacity: 0; scale: 1.7 } }
+@keyframes logo-beam { from { transform: translateX(-110%) } 22%, to { transform: translateX(740%) } }
+/* the front page's button: polished obsidian in a chiselled gold frame, like the logo */
+@utility slab {
+  position: relative; isolation: isolate; overflow: hidden; border: 2.5px solid transparent; border-radius: 18px;
+  background: linear-gradient(to bottom, #34343b, #131316 46%, #060607 50%, #1b1a1d) padding-box, linear-gradient(155deg, #fff0c9, #d3a252 28%, #8a5f27 55%, #f0cb86 82%, #a87633) border-box;
+  box-shadow: 0 1px 0 rgb(255 255 255 / .16) inset, 0 -1px 0 rgb(255 214 140 / .22) inset, 0 18px 38px -14px rgb(0 0 0 / .75), 0 0 46px -8px rgb(230 180 95 / .55);
+  transition: scale .3s cubic-bezier(.2, .8, .2, 1), box-shadow .3s;
+  &::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(105deg, transparent 42%, rgb(255 226 168 / .38) 50%, transparent 58%) no-repeat; background-size: 300% 100%; background-position: 100% 0; transition: background-position 0s; }
+  &:hover, &:focus-visible { scale: 1.035; box-shadow: 0 1px 0 rgb(255 255 255 / .22) inset, 0 -1px 0 rgb(255 214 140 / .3) inset, 0 20px 42px -14px rgb(0 0 0 / .8), 0 0 64px -6px rgb(240 190 105 / .8); }
+  &:hover::after, &:focus-visible::after { background-position: 0 0; transition: background-position .9s ease-out; }
+  &:active { scale: .985; }
+  @media (prefers-reduced-motion: reduce) { transition: none; &::after { display: none; } }
+}
+@keyframes herald { from { opacity: 0; letter-spacing: .55em; filter: blur(9px) } }
+@keyframes unroll { from { scale: 0 1 } }
 @keyframes handover { 0%, 100% { opacity: 0 } 35%, 60% { opacity: .82 } }
