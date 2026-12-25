@@ -4,6 +4,7 @@ import { Game } from '@/core/game'
 import type { GameState } from '@/core/types'
 import { usePlay } from '@/stores/game'
 import { useSettings, type ThemeName } from '@/stores/settings'
+import { enterWithOpening } from '@/stores/opening'
 import { STOPS, tour } from '@/stores/tour'
 import { useView } from '@/stores/view'
 import { Action } from '@/ui/controls'
@@ -65,7 +66,7 @@ export function Landing() {
     if (ready) for (const img of box.current!.querySelectorAll('img')) { img.loading = 'eager'; img.decode().catch(() => {}) }
   }, [ready])
 
-  const play = <Action onClick={() => go('/play')} className="lifted bg-obsidian/55 px-12 text-xl">Play Now</Action>
+  const play = <Action onClick={() => { enterWithOpening(); go('/play') }} className="lifted bg-obsidian/55 px-12 text-xl">Play Now</Action>
   return (
     <main ref={box} tabIndex={-1} onScroll={moved ? undefined : () => setMoved(true)} className="absolute inset-0 overflow-y-auto overscroll-none outline-none [scrollbar-width:none]">
       {/* a photograph of the game, until the game itself is ready */}

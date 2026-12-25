@@ -19,6 +19,7 @@ const VIEWS: Record<Exclude<ViewName, 'tour'>, ViewSpec> = {
   above: { eye: [0, 14.2, 4.2], look: [0, 0, .12], fov: 38, fill: .94, tall: .84 },
   menu: { eye: [-7.4, 5.6, 9.4], look: [0, -.2, 0], fov: 36, fill: .60, tall: .80, slide: [.185, .02], upright: { fill: 1.18, slide: [0, -.13] } },
   setup: { eye: [-3.4, 2.5, 8.6], look: [-.4, .55, 1.6], fov: 34, fill: 9, tall: 9, slide: [-.17, .04], upright: { slide: [0, -.24] } },
+  clash: { eye: [0, .72, 5.1], look: [0, .98, 0], fov: 32, fill: 9, tall: 9, upright: { eye: [0, 1.2, 8.2], look: [0, .9, 0], fov: 40 } },
   end: { eye: [4.6, 3.5, 10.6], look: [0, .2, 0], fov: 38, fill: 1.0, tall: .9, slide: [0, .17], upright: { fill: 1.1, slide: [0, .12] } },
 }
 

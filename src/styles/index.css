@@ -39,6 +39,12 @@
 }
 @utility arrive { animation: arrive .7s ease-out both; @media (prefers-reduced-motion: reduce) { animation: none; } }
 
+/* the light of the opening's blast, over the whole picture, once */
+@utility flash {
+  background: radial-gradient(circle at 50% 50%, rgb(255 236 205 / .95), rgb(240 150 80 / .55) 28%, rgb(224 112 47 / .16) 55%, transparent 78%);
+  animation: flash 1s cubic-bezier(.1, .7, .3, 1) both;
+}
+@keyframes flash { from { opacity: 1; transform: scale(.7) } to { opacity: 0; transform: scale(1.5) } }
 @keyframes fall { from { transform: translateY(-100%) } to { transform: translateY(200%) } }
 @keyframes think { 50% { border-color: rgb(198 161 91 / .2) } }
 @keyframes arrive { from { opacity: 0; transform: translateY(10px) } }      /* not `translate`: panels are centred with that */

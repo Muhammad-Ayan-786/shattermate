@@ -96,7 +96,7 @@ export class Shards {
   }
 }
 
-function glow() {
+export function glow() {
   const c = document.createElement('canvas')
   c.width = c.height = 128
   const g = c.getContext('2d')!, r = g.createRadialGradient(64, 64, 0, 64, 64, 64)

@@ -177,7 +177,7 @@ Targets: 60 fps on a normal laptop, at least 30 fps on a mid-range phone.
 - A small screen is drawn at up to twice its size on Medium, as phones have finer screens and fewer points in all.
 - All drawing programs are given to the graphics driver at once and it prepares them side by side while the page stays free. Shapes are packed with meshopt: 3.2 MB became 1.4 MB.
 - Geometry and materials are shared, shards are instanced and reused, and drawing pauses when the tab is hidden.
-- The 3D scene and the engine load after the first screen, behind a styled loading screen. Without WebGL 2 there is a clear message.
+- The 3D scene and the engine load after the first screen, behind a styled loading screen. The opening follows it on the main menu: after Play Now, and when the menu's address is opened or refreshed. Any click, tap or key skips it. Without WebGL 2 there is a clear message.
 - Phase 1 on this laptop (Intel Iris Xe), headless Chrome, capped at 60, at 1920 × 1080: Low 60 fps (seat view), Medium 60 fps in all four views, High 39 fps (low view). High at 1280 × 800: 60 fps. No real phone has been measured yet.
 - Phase 2, same laptop and method, 1920 × 1080, seat view, standing still / while a piece is taken and the camera swings: Low 60 / 60 fps, Medium 60 / 57 fps, High 36 / 33 fps with one 100 ms frame. No real phone has been measured yet.
 - Phase 3, same laptop and method, standing still / while a queen breaks and the camera swings: Low 60 / 60 fps, Medium 60 / 60 fps, High 34 / 34 fps. Longest capture 1.9 seconds (a pawn takes a rook and becomes a queen); a pawn capture takes 1.0.
@@ -198,11 +198,12 @@ Targets: 60 fps on a normal laptop, at least 30 fps on a mid-range phone.
 - Phase 9 loading, finished version, 1280 × 800, first visit: live board after 3.1 to 3.8 s (was 6), or 5.3 s on a 10 megabit connection (was 11).
 - Phase 9 frame rates in a two-player game, standing still / during moves, captures and swings: Low 58 / 53, Medium 54 / 50, High 29 / 23 at 1920 × 1080; High 59 / 52 at 1280 × 800.
 - Phase 9, 375 × 812 with the processor slowed four times: Low 59 fps, Medium 47 fps. This imitates a phone's processor but not its graphics chip. No real phone has been measured yet: Settings shows the frame rate, so opening it on a phone gives the answer.
+- Phase 10, same laptop: the opening lasts 3.9 seconds. Kings meeting / blast / pieces landing, 1920 × 1080: Low 60 / 57 / 51 fps, Medium 55 / 43 / 38, High 28 / 26 / 21; 1280 × 800 Medium 59 / 53 / 60. Main menu in Lighthouse on a computer 88 / 100 / 100 / 100, landing page 100 / 100 / 100 / 100.
 - Only measured numbers are reported.
 
 ## 7. Accessibility
 - The whole game works by keyboard, and moves are announced to screen readers.
-- The system's reduced-motion setting shortens the camera swing, shake and slow motion.
+- The system's reduced-motion setting shortens the camera swing, shake and slow motion. The opening then shows the two kings standing still, without the clash or the flash.
 - No state is shown by colour alone: captures use a different ring shape as well as ember.
 
 ## 8. Phases and what you check

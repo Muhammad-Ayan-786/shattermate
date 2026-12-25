@@ -2,8 +2,8 @@ import { create } from 'zustand'
 import type { Side } from '@/core/types'
 import { useSettings, type QualityName, type ThemeName } from './settings'
 
-/* menu, setup and end are for the pages around a game; tour is the landing page, where scrolling moves the camera */
-export type ViewName = 'seat' | 'low' | 'close' | 'above' | 'menu' | 'setup' | 'end' | 'replay' | 'tour'
+/* menu, setup and end are for the pages around a game; tour is the landing page, where scrolling moves the camera; clash is the opening */
+export type ViewName = 'seat' | 'low' | 'close' | 'above' | 'menu' | 'setup' | 'end' | 'replay' | 'tour' | 'clash'
 
 type View = {
   view: ViewName
@@ -14,6 +14,7 @@ type View = {
   place: ThemeName | null       // the landing page shows a theme of its own without changing the player's choice
   settled: number        // how many moves of this game the pieces have finished showing
   ready: boolean
+  opening: 'waiting' | 'clash' | 'blast' | 'after' | null       // the opening: dark, the kings meet, they break, the pieces land
   veiled: boolean        // the scenery is dark for a moment while it changes
   speed: { fps: number; width: number; height: number; work: number | null } | null
   level: QualityName     // the graphics quality in use while it is on auto
@@ -36,6 +37,7 @@ export const useView = create<View>((set) => ({
   place: null,
   settled: 0,
   ready: false,
+  opening: null,
   veiled: false,
   speed: null,
   level: useSettings.getState().auto ?? (matchMedia('(pointer: coarse)').matches ? 'low' : 'medium'),

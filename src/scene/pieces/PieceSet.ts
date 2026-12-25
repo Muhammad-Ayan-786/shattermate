@@ -37,6 +37,7 @@ export class PieceSet {
   readonly white = new THREE.Group()
   readonly black = new THREE.Group()
   readonly at = new Map<Square, Piece>()
+  interrupt: ((fresh: boolean) => void) | null = null       // told before anything else touches the pieces, so the opening can let go
   onMoment: (what: Moment, piece: Piece, push: Push) => void = () => {}
   pace = 1                 // below 1 in slow motion; the splinters follow it too
   private moving = new Map<Piece, Flight>()
@@ -67,6 +68,7 @@ export class PieceSet {
   }
 
   setPosition(fen: string) {
+    this.interrupt?.(true)
     this.chunks.reset()
     this.white.clear(); this.black.clear(); this.at.clear(); this.moving.clear(); this.growing.clear(); this.held = null; this.slow = 0; this.falling = null
     fen.split(' ')[0].split('/').forEach((row, r) => {
@@ -83,6 +85,7 @@ export class PieceSet {
 
   /* The new position is recorded at once; the pieces then catch up. */
   play(move: PlayedMove) {
+    this.interrupt?.(false)
     this.hold(null)
     this.settle()                                   // one capture at a time: an earlier one gives way
     const { at } = this, mover = at.get(move.from)!
@@ -133,6 +136,30 @@ export class PieceSet {
     const ways = [[-1, 0], [1, 0], [0, 1], [0, -1]].map(([dx, dz]) => ({ x: dx, z: dz, room: !free(dx, dz, 1) ? 0 : free(dx, dz, 2) ? 2 : 1 }))
     const way = ways.sort((a, b) => b.room - a.room || (x * a.x + z * a.z) - (x * b.x + z * b.z))[0]
     this.falling = { king, t: 0, x: way.x, z: way.z, far: [.20, 1.0, 1.62][way.room] }      // with no room it leans on its neighbour
+  }
+
+  /* For the opening (Clash.ts): two pieces crack at the same time, then break. x: the side the blow comes from. */
+  crackAt(p: Piece, x: number) {
+    this.chunks.aim(NAMES[p.kind], p.white, new THREE.Vector3(x, .8, 0))
+    wear(p.mesh, (p.white ? this.glass : this.obsidian).cracked)
+  }
+  crackBoth(k: number) { this.chunks.run(true, k); this.chunks.run(false, k) }
+  shatter(p: Piece, push: Push, force: number) {
+    this.chunks.burst(NAMES[p.kind], p.white, p.mesh, (p.white ? this.glass : this.obsidian).cracked, push, force)
+    wear(p.mesh, (p.white ? this.glass : this.obsidian).plain)
+  }
+  linger(seconds: number) { this.slow = seconds }
+  /* Puts every piece that is not on its way somewhere back on its square. */
+  tidy() {
+    for (const [square, p] of this.at) {
+      wear(p.mesh, (p.white ? this.glass : this.obsidian).plain)
+      p.mesh.visible = true
+      if (this.moving.has(p) || p.standIn) continue
+      p.mesh.scale.setScalar(1)
+      p.mesh.position.set(placeX(square), REST + p.lift, placeZ(square))
+      p.mesh.quaternion.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, p.yaw)
+    }
+    this.restless = true
   }
 
   /* Returns true while anything that casts a shadow may have moved. */

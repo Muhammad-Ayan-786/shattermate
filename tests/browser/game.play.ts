@@ -51,10 +51,28 @@ test('Play Now shows the board even when the landing page is taken away mid-fram
   await page.evaluate(() => { document.querySelector('main')!.style.display = 'none' })
   await page.waitForTimeout(200)
   await page.evaluate(() => { [...document.querySelectorAll('button')].find((b) => b.textContent === 'Play Now')!.click() })
-  await page.waitForTimeout(2600)
+  await page.getByRole('link', { name: 'Two Players' }).waitFor()          // the opening has played
+  await page.waitForTimeout(2200)
   // empty sky packs into a tiny picture, a board does not
   const right = await page.screenshot({ clip: { x: 640, y: 200, width: 600, height: 450 } })
   expect(right.length).toBeGreaterThan(150_000)
+})
+
+test('the opening plays when coming in, can be skipped, and stays away afterwards', async ({ page }) => {
+  const line = page.getByRole('link', { name: 'Two Players' }), skip = page.getByRole('button', { name: 'Skip' })
+  await page.goto('/?quality=low'); await loaded(page)
+  await page.getByText('Play Now').first().click()
+  await expect(skip).toBeVisible()
+  await expect(line).toBeHidden()
+  await expect(line).toBeVisible()                     // it ends by itself
+  await expect(skip).toBeHidden()
+  await page.getByRole('link', { name: 'Settings' }).click()
+  await page.goBack()
+  await expect(line).toBeVisible({ timeout: 500 })
+  await page.reload(); await loaded(page)
+  await page.keyboard.press('Enter')                   // skips, and does not press what is behind
+  await expect(line).toBeVisible({ timeout: 700 })
+  await expect(page).toHaveURL(/\/play(\?|$)/)
 })
 
 test('two players finish a game by keyboard, and it can be replayed', async ({ page }) => {

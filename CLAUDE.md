@@ -21,6 +21,8 @@ Cinematic 3D chess for the browser. Requirements, folders, versions and phases a
 - Who plays each side is `state.seats`. The computer is a seat that offers a `MoveMessage`, like any other player; it never moves pieces itself.
 - Replays and puzzles borrow the board: `mode` in the game store says whose position is shown. `leave()` gives it back. Only `mode === 'game'` is saved, clocked or answered by the computer.
 - The landing page (`Landing.tsx`) works out the scroll in screens and writes it to `stores/tour.ts`. The camera (`camera/tour.ts`), the pieces and the page share the stops listed there; if a section's height changes, change `STOPS` too. Its theme is `place` in the view store, so the player's choice is untouched.
+- The opening: `opening` in the view store says where it is (waiting, clash, blast, after). `stores/opening.ts` decides when it plays, `scene/pieces/Clash.ts` moves the real pieces, `app/Opening.tsx` holds the dark, the flash and Skip. It borrows the pieces through `PieceSet.interrupt`, so any move or new position ends it cleanly.
+- A `requestAnimationFrame` loop on a page can run once more while the page is being removed, when its size is 0. Dividing by that size gave the camera no position, for good (fixed in phase 9).
 - Panels are centred with the CSS `translate` property, so animations on them use `transform`.
 - Share geometry and materials. No allocations inside the frame loop.
 - Render passes run in `src/scene/passes.ts`: clouds, board reflection, far glass walls, then the scene without glass. The glass bends light using the last two.
@@ -73,4 +75,4 @@ Cinematic 3D chess for the browser. Requirements, folders, versions and phases a
 - [x] Phase 7: history, replay, analysis, daily puzzle, approved 25 December 2026
 - [x] Phase 8: landing page, approved 25 December 2026
 - [x] Phase 9: phones, quality, tests, speed, approved 25 December 2026. Not published: only when the user says so
-- [ ] Phase 10: opening, two kings clash, in progress
+- [x] Phase 10: opening, two kings clash, approved 25 December 2026

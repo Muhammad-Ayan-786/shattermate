@@ -8,6 +8,7 @@ import { tour } from '@/stores/tour'
 import { useView } from '@/stores/view'
 import { calm } from '../calm'
 import { shake } from '../shake'
+import { Blast } from '../effects/Blast'
 import { Shards } from '../effects/shards'
 import { Taken } from '../effects/Taken'
 import { shapesOf, useModel } from '../models'
@@ -16,6 +17,7 @@ import type { Quality } from '../quality'
 import type { Theme } from '../themes/themes'
 import { useBoardInput } from './useBoardInput'
 import { glassMaterial, newCrack, obsidianMaterial, type Crack } from './glass'
+import { Clash } from './Clash'
 import { PieceSet, RADIUS, type Look, type Piece } from './PieceSet'
 
 /* Shows the game. It listens to the game's state and never changes it, except to report where the player tapped. */
@@ -25,8 +27,8 @@ export function Pieces({ passes, quality, theme }: { passes: Passes; quality: Qu
   const glass = useMemo<Look>(() => ({
     plain: glassMaterial(passes.glass, { spread: quality.spread }), cracked: glassMaterial(passes.glass, { spread: quality.spread, crack: cracks[0] }),
   }), [passes, quality.spread, cracks])
-  const [set, shards, ghosts] = useMemo(() => {
-    const shards = new Shards(), chunks = shapesOf(broken)
+  const [set, shards, ghosts, blast, clash] = useMemo(() => {
+    const shards = new Shards(), blast = new Blast(), chunks = shapesOf(broken)
     const set = new PieceSet({ ...shapesOf(model), ...chunks }, broken.scene.userData.seeds, glass, { plain: obsidianMaterial(), cracked: obsidianMaterial(cracks[1]) }, cracks)
     set.onMoment = (what, p, push) => {
       const { position, geometry } = p.mesh, major = p.kind === 'q' || p.kind === 'r'
@@ -45,7 +47,7 @@ export function Pieces({ passes, quality, theme }: { passes: Passes; quality: Qu
       if (what === 'promote') shards.light(position, '#ffc36a', 3.4)
     }
     set.setPosition(usePlay.getState().state.fen)
-    return [set, shards, chunks] as const
+    return [set, shards, chunks, blast, new Clash(set, shards, blast)] as const
     // the glass can change later without starting again
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [model, broken])
@@ -66,8 +68,9 @@ export function Pieces({ passes, quality, theme }: { passes: Passes; quality: Qu
   const ground = useRef<(set: PieceSet) => void>(null)
   useFrame((_, dt) => {
     dt = Math.min(dt, .05) * tour.pace
-    if (set.update(dt)) { gl.shadowMap.needsUpdate = true; ground.current?.(set) }
-    shards.update(dt * set.pace)
+    const opening = clash.update(dt, set.pace, camera as THREE.PerspectiveCamera)
+    if (set.update(dt) || opening) { gl.shadowMap.needsUpdate = true; ground.current?.(set) }
+    shards.update(dt * set.pace); blast.update(dt * set.pace, camera)
     if (!set.busy) {
       const { moves, check, result } = usePlay.getState().state, { settled } = useView.getState()
       if (result && result.kind !== 'draw') set.topple(result.winner === 'b')
@@ -77,13 +80,14 @@ export function Pieces({ passes, quality, theme }: { passes: Passes; quality: Qu
       }
     }
   })
-  useEffect(() => { if (import.meta.env.DEV) Object.assign(window, { skygambit: { set, play: usePlay, settings: useSettings, camera, gl } }) }, [set, camera, gl])
+  useEffect(() => { if (import.meta.env.DEV) Object.assign(window, { skygambit: { set, play: usePlay, view: useView, settings: useSettings, camera, gl } }) }, [set, camera, gl])
 
   return (
     <>
       <primitive object={set.white} />
       <primitive object={set.black} />
       <primitive object={shards.group} />
+      <primitive object={blast.group} />
       <Grounding place={ground} set={set} theme={theme} />
       <Taken shapes={ghosts} />
     </>
@@ -106,7 +110,7 @@ function Grounding({ place, set, theme }: { place: React.RefObject<((set: PieceS
       let i = 0, j = 0
       for (const group of [white, black]) for (const mesh of group.children) {
         const p = mesh.userData.piece as Piece | undefined
-        if (!p) continue                 // a flying chunk
+        if (!p || !mesh.visible) continue        // a flying chunk, or a piece the opening has hidden
         const { x, y, z } = mesh.position, near = mesh.scale.x / (1 + y * 1.1)
         const size = RADIUS[p.kind] * (p.white ? 2.35 : 2.75) * near
         o.position.set(x, .0015, z); o.rotation.y = 0; o.scale.set(size, 1, size); o.updateMatrix()

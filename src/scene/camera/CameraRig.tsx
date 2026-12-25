@@ -35,7 +35,7 @@ export function CameraRig() {
     const to = keep ? { eye: over(now.eye), look: over(now.look), fov: now.fov, slide: now.slide } : poseFor(view, side, aspect, theme)
     before.current = { side, asked, aspect }
     if (view === 'tour') { flight.current = null; jump.current ||= placed; return }        // scrolling moves the camera
-    if (placed) {
+    if (placed || view === 'clash') {
       flight.current = null; swayed.current = 0; slide.current = to.slide
       camera.position.copy(to.eye); c.target.copy(to.look); camera.fov = to.fov
       camera.updateProjectionMatrix(); c.update()
@@ -119,6 +119,9 @@ export function CameraRig() {
   useFrame(({ clock }, dt) => {
     if (view === 'tour') { follow(Math.min(dt, .05), clock.elapsedTime); place(dt, clock.elapsedTime); return }
     const f = flight.current
+    if (view === 'clash' && !calm()) {                         // the opening: the camera creeps closer to the two kings
+      camera.position.lerp(controls.current!.target, Math.min(dt, .05) * .05); camera.lookAt(controls.current!.target)
+    }
     if (!f) {
       if (free) { fly(Math.min(dt, .05)); stay() }
       if (view === 'menu' && !calm()) {                       // the menu's board drifts slowly from side to side
@@ -139,5 +142,5 @@ export function CameraRig() {
     if (f.t === 1) flight.current = null
   }, -2)
 
-  return <OrbitControls ref={controls} enabled={view !== 'tour'} enablePan={free} screenSpacePanning={false} dampingFactor={.06} minDistance={free ? 1.4 : 3.2} maxDistance={46} minPolarAngle={.12} maxPolarAngle={1.5} />
+  return <OrbitControls ref={controls} enabled={view !== 'tour' && view !== 'clash'} enablePan={free} screenSpacePanning={false} dampingFactor={.06} minDistance={free ? 1.4 : 3.2} maxDistance={46} minPolarAngle={.12} maxPolarAngle={1.5} />
 }

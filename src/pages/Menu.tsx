@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useLayoutEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { unfinished, usePlay } from '@/stores/game'
+import { takeOpening } from '@/stores/opening'
 import { useView } from '@/stores/view'
 
 const ITEMS: { text: string; to: string }[] = [
@@ -12,12 +13,14 @@ export function Menu() {
   const going = usePlay((s) => unfinished(s.state))
   const items = going ? [{ text: 'Continue', to: '/play/game' }, ...ITEMS] : ITEMS
   const [over, setOver] = useState<string | null>(null), marked = over ?? items[0].text
-  useEffect(() => {
+  const hidden = useView((s) => s.opening !== null && s.opening !== 'after')
+  useLayoutEffect(() => {
     usePlay.getState().leave()
     const { state, start } = usePlay.getState()
     if (state.result) start()                       // a finished game leaves the board
-    useView.getState().show('menu')
+    useView.getState().show(takeOpening() ? 'clash' : 'menu')
   }, [])
+  if (hidden) return <main className="absolute inset-0" />
   return (
     <main className="absolute inset-0 wide:bg-[linear-gradient(to_right,rgb(11_11_13/.72),transparent_58%)] tall:bg-[linear-gradient(to_top,rgb(11_11_13/.86)_22%,transparent_62%)]">
       <h1 className="lifted arrive absolute font-title wide:top-12 wide:left-[7.5vw] wide:text-[2rem] tall:inset-x-0 tall:top-[max(3.5rem,7vh)] tall:text-center tall:text-5xl short:top-5 short:text-2xl">Skygambit</h1>
