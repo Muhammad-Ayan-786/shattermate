@@ -93,6 +93,43 @@ test('a game against the computer waits underneath, untouched', async ({ page, b
   await expect(moves(page)).toContainText('d4'); await expect(moves(page)).not.toContainText('e4')
 })
 
+/* Both have moved once, so now leaving loses. */
+async function begun(page: Page, browser: Browser) {
+  const { guest } = await both(page, browser, 'Untimed'), white = keyboard(page), black = keyboard(guest, 'b')
+  await white('e2e4'); await expect(you(guest)).toContainText('to move')
+  await black('e7e5'); await expect(you(page)).toContainText('to move')
+  return { guest, white, black }
+}
+
+test('a friend who closes the window has a minute to come back, then the game ends', async ({ page, browser }) => {
+  test.setTimeout(130_000)
+  const { guest } = await begun(page, browser), link = page.url()
+  const again = await guest.context().newPage()
+  await guest.close(); await expect(page.getByText('Your friend lost the connection')).toBeVisible(); await expect(page.getByRole('timer')).toHaveText(/^0:5\d$/)
+  await again.goto(link); await expect(page.getByText('Your friend is back')).toBeVisible(); await expect(you(again)).toBeVisible()
+  await again.close(); await expect(page.getByText('Your friend lost the connection')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Your friend left' })).toBeVisible({ timeout: 75_000 }); await expect(page.getByText('You win after 1 move')).toBeVisible()
+})
+
+test('a friend who leaves on purpose ends the game at once, and both keep it in History', async ({ page, browser }) => {
+  const { guest } = await begun(page, browser)
+  await guest.getByRole('button', { name: 'Menu', exact: true }).click(); await guest.getByRole('button', { name: 'Leave the game' }).click(); await guest.getByRole('button', { name: 'Yes, leave and lose' }).click()
+  await expect(page.getByRole('heading', { name: 'Your friend left' })).toBeVisible(); await expect(page.getByRole('button', { name: 'New game' })).toBeVisible()
+  await guest.getByRole('link', { name: 'History' }).click(); await expect(guest.getByText('You lost, you left')).toBeVisible()
+  await page.getByRole('button', { name: 'Replay' }).click(); await expect(page.getByText('You won, your friend left')).toBeVisible(); await expect(page.getByRole('button', { name: 'Resume' })).toHaveCount(0)
+})
+
+test('a draw is offered and agreed, and the rematch changes the colours', async ({ page, browser }) => {
+  const { guest } = await begun(page, browser)
+  await page.getByRole('button', { name: 'Menu', exact: true }).click(); await page.getByRole('button', { name: 'Offer a draw' }).click()
+  await guest.getByRole('button', { name: 'Accept' }).click()
+  for (const p of [page, guest]) await expect(p.getByText('You both agreed')).toBeVisible()
+  await page.getByRole('button', { name: 'Rematch' }).click(); await expect(page.getByRole('button', { name: 'Waiting for your friend' })).toBeDisabled()
+  await expect(guest.getByText('Your friend wants a rematch')).toBeVisible(); await guest.getByRole('button', { name: 'Play again' }).click()
+  await expect(you(guest)).toContainText('to move'); await expect(friend(page)).toContainText('to move')
+  await keyboard(guest)('d2d4'); await expect(you(page)).toContainText('to move')
+})
+
 test('without the server the page says so, and does not hang', async ({ page }) => {
   await page.routeWebSocket(/socket\.io/, (ws) => { void ws.close() }); await page.route(/socket\.io/, (r) => r.abort())
   await page.goto('/online?quality=low'); await loaded(page)

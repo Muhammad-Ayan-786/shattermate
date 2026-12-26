@@ -19,7 +19,7 @@ export function useEnding() {
 }
 
 /* The end of a game: what happened, and where to go from here. */
-export function Ending({ again, name = 'Rematch', replay = true, look, leave }: { again: () => void; name?: string; replay?: boolean; look: () => void; leave?: () => void }) {
+export function Ending({ again, name = 'Rematch', waiting = false, note, look, leave }: { again: () => void; name?: string; waiting?: boolean; note?: string; look: () => void; leave?: () => void }) {
   const state = usePlay((s) => s.state), go = useNavigate(), [title, line] = describeEnd(state), { result } = state
   const side = result && result.kind !== 'draw' ? [result.winner] : (['w', 'b'] as const)
   const rule = 'h-px w-[min(16vw,11rem)] animate-[unroll_.9s_.25s_ease-out_both]'
@@ -33,10 +33,11 @@ export function Ending({ again, name = 'Rematch', replay = true, look, leave }: 
         </div>
         <h2 id="ending" className="herald lifted animate-[herald_1.1s_cubic-bezier(.2,.8,.2,1)_both] text-[clamp(1.9rem,min(7.4vw,13vh),6.2rem)] leading-none motion-reduce:animate-none">{title}</h2>
         <p className="lifted arrive mt-5 text-xl text-ivory/85 short:mt-1 short:text-base">{line}</p>
+        {note !== undefined && <p role="status" className="lifted mt-3 min-h-7 text-lg text-gold short:mt-0 short:min-h-0 short:text-base">{note}</p>}
         <div className="arrive pointer-events-auto mt-8 flex flex-wrap items-center justify-center gap-3 short:mt-2">
-          <Action onClick={again}>{name}</Action>
+          <Action onClick={again} disabled={waiting} className="disabled:opacity-70">{name}</Action>
           <Quiet onClick={look}>See the board</Quiet>
-          {replay && state.moves.length > 0 && <Quiet onClick={() => go(`/history/${state.id}`)}>Replay</Quiet>}
+          {state.moves.length > 0 && <Quiet onClick={() => go(`/history/${state.id}`)}>Replay</Quiet>}
           <Quiet onClick={() => { leave?.(); go('/play') }}>Main menu</Quiet>
         </div>
       </div>

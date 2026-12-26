@@ -6,6 +6,8 @@ import { startServer, type Options } from '../../server/server'
 
 /* A real server on a free port, and real connections to it. Everything is closed after each test. */
 export const SITE = 'http://localhost:5173'
+/* A page makes its own key when it joins. */
+export const KEY = 'guest-key-0123456789ab'
 export type Line = Socket<FromServer, ToServer>
 const closing: (() => unknown)[] = []
 afterEach(async () => { for (const close of closing.splice(0).reverse()) await close() })
@@ -21,7 +23,7 @@ export async function begin({ limits, ...options }: Partial<Options> = {}) {
   const player = async (...how: Parameters<typeof connect>) => { const line = connect(...how), told = await outcome(line); if (told !== 'connected') throw new Error(told); return line }
   const pair = async (limit: Limit | null = null, side: Side = 'w') => {
     const host = await player(), guest = await player(), began = heard(host, 'room')
-    const mine = good(await host.emitWithAck('create', { limit, side })), theirs = good(await guest.emitWithAck('join', { code: mine.room.code }))
+    const mine = good(await host.emitWithAck('create', { limit, side })), theirs = good(await guest.emitWithAck('join', { code: mine.room.code, key: KEY }))
     return { host, guest, mine: { ...mine, room: await began }, theirs, code: mine.room.code, white: side === 'w' ? host : guest, black: side === 'w' ? guest : host }
   }
   return { ...server, connect, player, pair }

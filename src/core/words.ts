@@ -6,11 +6,11 @@ export const PIECE: Record<Kind, string> = { p: 'pawn', n: 'knight', b: 'bishop'
 const DRAW: Record<DrawReason, string> = {
   stalemate: 'Draw by stalemate', 'too-few-pieces': 'Draw. Too few pieces to win',
   threefold: 'Draw. Same position three times', 'fifty-moves': 'Draw by the fifty-move rule',
-  time: 'Draw. Time ran out, but the other side cannot win',
+  time: 'Draw. Time ran out, but the other side cannot win', agreed: 'Draw, agreed by both players',
 }
 const DRAW_WHY: Record<DrawReason, string> = {
   stalemate: 'Stalemate', 'too-few-pieces': 'Too few pieces to win', threefold: 'The same position three times',
-  'fifty-moves': 'Fifty moves without a capture or a pawn move', time: 'Time ran out, but the other side cannot win',
+  'fifty-moves': 'Fifty moves without a capture or a pawn move', time: 'Time ran out, but the other side cannot win', agreed: 'You both agreed',
 }
 
 export const other = (side: Side): Side => (side === 'w' ? 'b' : 'w')
@@ -30,13 +30,14 @@ export function describeEnd(s: GameState): [string, string] {
   if (result.kind === 'draw') return ['Draw', DRAW_WHY[result.reason]]
   const win = wins(s, result.winner), loser = inSentence(s, other(result.winner))
   if (result.kind === 'checkmate') return ['Checkmate', `${win} in ${length}`]
+  if (result.kind === 'left') return nameOf(s, result.winner) === 'You' ? ['Your friend left', `You win after ${length}`] : ['You were away', `${win}. You were gone too long`]
   return result.kind === 'time' ? ['Time', `${win}. ${loser} ran out of time`] : [win.replace('The computer', 'Computer'), `${loser} resigned after ${length}`]
 }
 
 /* A game as two short phrases for a list: who played, and how it went. */
 export function describeGame(s: GameState): [string, string] {
   const me = soloSide(s.seats), { result } = s, level = me && s.seats[other(me)]
-  const how = !result ? 'Unfinished' : result.kind === 'draw' ? 'Draw' : `${me ? (result.winner === me ? 'You won' : 'You lost') : `${SIDE[result.winner]} won`}${{ checkmate: ' by checkmate', time: ' on time', resigned: ' by resignation' }[result.kind]}`
+  const how = !result ? (level === 'friend' ? 'Stopped early' : 'Unfinished') : result.kind === 'draw' ? 'Draw' : `${me ? (result.winner === me ? 'You won' : 'You lost') : `${SIDE[result.winner]} won`}${{ checkmate: ' by checkmate', time: ' on time', resigned: ' by resignation', left: result.winner === me ? ', your friend left' : ', you left' }[result.kind]}`
   return [level === 'friend' ? 'Friend, online' : level && isComputer(level) ? `Computer, ${LEVEL[level]}` : 'Two Players', how]
 }
 
@@ -45,7 +46,7 @@ export function describe(s: GameState): string {
   if (end?.kind === 'draw') return DRAW[end.reason]
   if (end) {
     const loser = inSentence(s, other(end.winner))
-    return `${end.kind === 'checkmate' ? 'Checkmate' : end.kind === 'time' ? `${loser} ran out of time` : `${loser} ${loser === 'You' ? 'resign' : 'resigns'}`}. ${wins(s, end.winner)}`
+    return `${end.kind === 'checkmate' ? 'Checkmate' : end.kind === 'time' ? `${loser} ran out of time` : end.kind === 'left' ? `${loser} left the game` : `${loser} ${loser === 'You' ? 'resign' : 'resigns'}`}. ${wins(s, end.winner)}`
   }
   return `${s.check ? 'Check. ' : ''}${SIDE[s.turn]} to move`
 }

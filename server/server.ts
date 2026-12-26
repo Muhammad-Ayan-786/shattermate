@@ -86,9 +86,16 @@ export async function startServer({ port, sites, proxies = 0, limits }: Options)
       return found
     }
     on('look', ({ code }) => guess(() => rooms.look(code)))
-    on('join', ({ code }) => (data.place?.room.code === code ? { ok: false, reason: 'full' } : seat(guess(() => rooms.join(code, data.link)))))       // nobody plays themselves
+    on('join', ({ code, key }) => (data.place?.room.code === code ? { ok: false, reason: 'full' } : seat(guess(() => rooms.join(code, key, data.link)))))       // nobody plays themselves
     on('return', ({ code, key }) => seat(guess(() => rooms.back(code, key, data.link))))
-    on('move', (move) => (data.place ? rooms.move(data.place, data.link, move) : { ok: false, reason: 'gone' }))
+    const seated = <R extends object>(act: (place: Place) => R) => (data.place ? act(data.place) : { ok: false as const, reason: 'gone' as const })
+    on('move', (move) => seated((place) => rooms.move(place, data.link, move)))
+    on('resign', () => seated((place) => rooms.resign(place, data.link)))
+    on('draw', () => seated((place) => rooms.draw(place, data.link)))
+    on('decline', () => seated((place) => rooms.decline(place, data.link)))
+    on('rematch', () => seated((place) => rooms.rematch(place, data.link)))
+    on('react', ({ say }) => seated((place) => rooms.react(place, data.link, say)))
+    on('finish', () => seated((place) => rooms.stopWaiting(place, data.link)))
     on('leave', () => { stand(); return { ok: true } })
 
     line.on('disconnect', () => {

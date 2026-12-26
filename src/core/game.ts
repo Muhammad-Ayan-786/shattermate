@@ -52,8 +52,10 @@ export class Game {
     return true
   }
   resign(loser: Side, now: number) {
-    if (!this.now.result) this.end({ kind: 'resigned', winner: loser === 'w' ? 'b' : 'w' }, now)
+    this.conclude({ kind: 'resigned', winner: loser === 'w' ? 'b' : 'w' }, now)
   }
+  /* An end that no move brings: somebody resigned or left, or both agreed on a draw. */
+  conclude(result: Result, now: number) { if (!this.now.result) this.end(result, now) }
   /* Goes back to the last time `side` was to move, if it has moved at all. The time spent is not given back. */
   takeBack(side: Side, now: number): boolean {
     let length = this.moves.length - 1

@@ -23,11 +23,12 @@ type Settings = {
   playAs: Side | 'any'
   takebacks: boolean     // against the computer only
   moves: boolean         // the list of moves beside the board
+  reactions: boolean     // online: what the friend says is shown
   set: (change: Partial<Omit<Settings, 'set'>>) => void
 }
 
 export const useSettings = create<Settings>()(persist(
-  (set) => ({ theme: 'dusk', quality: 'auto', auto: null, top: 'high', swing: true, dim: false, sound: .7, music: .5, playing: true, track: 'all', limit: { minutes: 10, add: 0 }, level: 'easy', playAs: 'w', takebacks: false, moves: true, set }),
+  (set) => ({ theme: 'dusk', quality: 'auto', auto: null, top: 'high', swing: true, dim: false, sound: .7, music: .5, playing: true, track: 'all', limit: { minutes: 10, add: 0 }, level: 'easy', playAs: 'w', takebacks: false, moves: true, reactions: true, set }),
   {
     name: 'skygambit.settings', version: 2,
     // before version 2 there was no auto, and Medium was what everyone started with

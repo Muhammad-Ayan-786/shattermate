@@ -41,6 +41,9 @@ Cinematic 3D chess for the browser. Requirements, folders, versions and phases a
 - Everything either side can say is in `src/core/online.ts`. A new message also needs its shape in `server/messages.ts`; one that is not there is refused. If an old page could not talk to a new server any more, raise `PROTOCOL`.
 - The rules of a room are in `server/rooms.ts`: no network code, and the time comes from outside, so `tests/server/rooms.test.ts` uses a pretend clock. `server/server.ts` is the network part.
 - In the browser, `src/online/online.ts` holds the connection and the room beside the pages, so Settings does not end a game. A move shows at once, then goes to the server; `take` puts the server's whole position back after any doubt. `game.keepsTime` is false online: only the server ends a game on time.
+- What happens when somebody leaves is in `SRS.md`, 10.1 and 10.2. The times are `PATIENCE` in `src/core/online.ts`, used by the server to decide and by the page to count down. `src/pages/Messages.tsx` shows one message at a time, the most important first.
+- Socket.IO forgets a message that arrives together with the end of the line. `leave` in `online.ts` therefore waits for the answer before it disconnects.
+- A rematch swaps the seats in the room; a connection keeps its `Place`, whose side changes with it. Never copy the side out of it for later.
 - Ending an attempt to connect by hand (`disconnect()` then `connect()`) left the line dead when tried: let Socket.IO try again by itself.
 - `isComputer(seat)` asks whether a seat is an engine. `human`, `friend` and the levels are the seats.
 - To test a bad connection for real, put a small relay between the page and the server that can refuse or go silent. Closing it in the browser's tools only shows part of it.
@@ -71,7 +74,7 @@ Cinematic 3D chess for the browser. Requirements, folders, versions and phases a
 
 ## Commands
 - `npm run dev` starts the game at http://localhost:5173. `npm run build` checks the types and makes the finished version.
-- `npm test` runs the rules and tap tests. `npm run test:browser` builds the game and plays it in Chrome (about four minutes; `npx playwright test online` or `game` plays one half). `npm run dev:pane` (port 5178, its own cache) is for Claude's preview, so it never blocks `npm run dev`.
+- `npm test` runs the rules and tap tests. `npm run test:browser` builds the game and plays it in Chrome (about six minutes; `npx playwright test online` or `game` plays one half). `npm run dev:pane` (port 5178, its own cache) is for Claude's preview, so it never blocks `npm run dev`.
 - `npm run server` starts the online server at http://localhost:3001 (`/health` shows it is awake). `npm run test:server` tests it, naming every test; `npm test` includes them. To play online on this computer, run it beside `npm run dev`. The browser tests start it themselves. `tests/server/play.ts` plays whole games over real connections.
 - `/play/game` takes `?view=seat|low|close|above`, `&side=b` `&theme=dusk|night|aurora|hall` and `&quality=low|medium|high`, for quick comparisons. The theme and quality are remembered.
 - `python tools/build_pieces.py` rebuilds the piece shapes, `python tools/build_board.py` the frame and stone textures, `python tools/build_noise.py` the cloud texture. All need numpy and scipy; the first two also need manifold3d, the second also Pillow.
@@ -99,5 +102,5 @@ Cinematic 3D chess for the browser. Requirements, folders, versions and phases a
 - [x] Plan for version 2, online play with a friend (`SRS.md`, section 10), approved 26 December 2026
 - [x] Phase 12: online server, rooms, server-checked moves, approved 26 December 2026
 - [x] Phase 13: invite, waiting room, live play, approved 26 December 2026
-- [ ] Phase 14: clocks, reconnecting, resign, draw, rematch, reactions, History
+- [x] Phase 14: leaving, reconnecting, resign, draw, rematch, reactions, History, approved 26 December 2026
 - [ ] Phase 15: two browsers and a real phone, then publishing. The user chooses the host

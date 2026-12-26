@@ -10,6 +10,8 @@ function read(): Kept {
 }
 const write = (all: Kept) => { try { localStorage.setItem(KEY, JSON.stringify(all)) } catch { /* private window: a refresh then loses the seat */ } }
 
+/* 22 letters that nobody can guess. The page makes its own when it joins, so that asking twice still means one seat. */
+export const newKey = () => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16)))).replaceAll('+', '-').replaceAll('/', '_').slice(0, 22)
 export const keyFor = (code: string) => read().find((k) => k.code === code)?.key ?? null
 export const keepKey = (code: string, key: string) => write([{ code, key }, ...read().filter((k) => k.code !== code)].slice(0, KEPT))
 export const dropKey = (code: string) => write(read().filter((k) => k.code !== code))

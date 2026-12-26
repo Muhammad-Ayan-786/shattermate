@@ -254,11 +254,22 @@ What version 1 does stays as it is. Online play is added beside it.
 
 **Playing.** Each player sees the board from their own side and the camera never swings. The plates say "You" and "Friend", with "to move", "reconnecting" and the seconds left. The clocks begin with White's first move, as in the other games, and **do not stop** when a menu is open or the page is hidden.
 
-**In the game menu:** offer a draw, resign, reactions on or off, settings, leave. No takebacks online.
+**When somebody goes.** Nobody waits for ever, and both players are told what is happening:
+
+| What happens | The one who stays | The one who went |
+|---|---|---|
+| The line breaks, or the window is closed | "Your friend lost the connection", with 60 seconds counting down | "Reconnecting", with the same countdown |
+| Back in time | "Your friend is back" | "You are connected again" |
+| Not back in time | "Your friend left. You win" | On return: "You were away" |
+| Leaves on purpose, after a warning that this loses | "Your friend left. You win", at once | The main menu |
+| Goes before both have moved | Called off after 3 minutes, or at once if on purpose. Nobody loses | The same |
+| Is there but does not move, and no clock runs | After 5 minutes: "End the game" or "Keep waiting" | "You were away" if the friend ends it |
+
+**In the game menu:** offer a draw, resign, settings, leave. Reactions have their own small button beside the camera, with a switch to hide the friend's. No takebacks online.
 - A draw offer shows as a small panel with Accept and Decline. It lapses when the other player moves. One offer for each move made.
 - Six reactions, words only, shown beside the plate for three seconds: "Good luck", "Good move", "Oops", "Thinking", "Thank you", "Good game". One every three seconds at most.
 
-**The end.** The same ending as now, with two new ones: "Draw, agreed" and "Your friend left". Rematch asks the friend; when both want it, a new game begins in the same room with the colours swapped.
+**The end.** The same ending as now, with two new ones: "Draw, agreed" and "Your friend left". Rematch asks the friend, who sees it at once; either may still leave. When both want it, a new game begins in the same room with the colours swapped.
 
 **When something is wrong,** in plain words with one button:
 
@@ -278,8 +289,10 @@ What version 1 does stays as it is. Online play is added beside it.
 | Room code | 12 characters from 32 that cannot be mistaken for each other, shown as `K7QM-4XRD-9TNB`. That is 60 random bits, so guessing is hopeless |
 | Seat key | A second random secret, 128 bits, kept only in that player's browser. It proves whose seat it is after a refresh. The code alone never gives back a seat |
 | Players | Two. No spectators |
-| Away for 60 seconds | The player loses, if the friend is still there. Their clock keeps running meanwhile. It can take up to 20 seconds more before a silent connection is noticed |
-| Away before both have moved once | The game is called off. Nobody loses |
+| Away for 60 seconds | The player loses, if the friend is still there. The time only counts while the friend is there, so after both lost the line, whoever is back first still waits a full minute. Their clock keeps running meanwhile. It can take up to 20 seconds more before a silent connection is noticed |
+| Away before both have moved once | After 3 minutes the game is called off. Nobody loses. The longer time is for the one who sent the link from another app |
+| Leaves on purpose | Loses at once if both have moved, otherwise the game is called off |
+| No clock running and the friend does not move for 5 minutes | The one who waits may end the game and wins it, or it is closed if it had not begun |
 | Both away for 5 minutes | The room is removed, without a winner |
 | Nobody joins for 30 minutes | The room is removed |
 | No clock running and no move for 2 hours | The room is removed, without a winner |
@@ -298,7 +311,7 @@ The server decides. It keeps one `Game` from `src/core` for each room, the same 
 - The time a message spends travelling counts for the player who is moving. With Blitz and longer this is small; there is no correction for it.
 - Online is a third thing that can borrow the board (`mode: 'online'`), like puzzles and replays. A game against the computer or on one screen waits underneath, untouched.
 - A new kind of seat, `friend`, joins `human` and the computer's levels.
-- The network part of the page (13 KB packed) loads only when a game is created or joined. The rest of online play adds about 5 KB packed to the first load.
+- The network part of the page (13 KB packed) loads only when a game is created or joined. The rest of online play adds about 8 KB packed to the first load.
 - The page tries again every few seconds by itself. Measured on this computer on 26 December 2026: back 0.1 to 1.4 seconds after a broken line is whole again, and within 3.2 seconds after one that had gone silent, as when a phone finds its signal. A silent line is noticed after at most 18 seconds.
 - The published page is told the server's address when it is built (`VITE_SERVER`). Without it, it looks on the computer it came from, port 3001.
 
@@ -308,8 +321,9 @@ The server decides. It keeps one `Game` from `src/core` for each room, the same 
 |---|---|
 | create, look (clock and colour of a room), join, return | room (everything, after joining or returning) |
 | move, resign | move, end |
-| offer draw, answer draw, rematch, reaction | draw offered or gone, rematch wanted, reaction |
-| leave | friend here or away |
+| draw (offers or accepts), decline, rematch, react | draw offered or gone, rematch wanted, reaction |
+| finish (stops waiting for a friend who does not move) | closed, with the reason |
+| leave | friend here, away or gone, with the time that is left |
 
 **Folders**
 ```
@@ -335,7 +349,7 @@ tests/server/        rooms, then whole games over a real connection
 
 ### 10.5 What this cannot do
 - **Rooms live in memory.** If the server restarts, or a free host puts it to sleep, games in progress end. The moves played so far are then kept in both players' History as "Stopped early", to look at but not to continue.
-- Finished online games go to each player's own History on their own device, with replay and analysis like the others.
+- Every online game goes to each player's own History on their own device once both have moved, with replay and analysis like the others. One that broke off says "Stopped early" and cannot be resumed.
 
 ### 10.6 New packages
 

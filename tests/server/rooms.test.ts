@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { LETTERS, readCode, showCode, type OnlineMove } from '../../src/core/online'
+import { LETTERS, PATIENCE, readCode, showCode, type OnlineMove } from '../../src/core/online'
 import { gameFrom } from '../../src/core/record'
 import type { Side, Square } from '../../src/core/types'
 import { Rooms, RULES, type Link, type Placed } from '../../server/rooms'
 
 /* The rooms on their own, with a pretend clock and pretend players. */
-const MINUTE = 60_000
+const MINUTE = 60_000, KEY = 'b'.repeat(22), THIRD = 'c'.repeat(22)
 let now = 0, rooms: Rooms
 beforeEach(() => { now = 1_000_000; rooms = new Rooms(() => now) })
 
@@ -15,7 +15,7 @@ type Player = ReturnType<typeof player>
 const placed = (p: unknown) => { expect(p).toMatchObject({ ok: true }); return p as Placed }
 
 function pair(limit: { minutes: number; add: number } | null = null) {
-  const w = player(), b = player(), white = placed(rooms.create(limit, 'w', w)), code = white.room.code, black = placed(rooms.join(code, b))
+  const w = player(), b = player(), white = placed(rooms.create(limit, 'w', w)), code = white.room.code, black = placed(rooms.join(code, KEY, b))
   const seat = { w: { who: w, ...white }, b: { who: b, ...black } }
   let ply = 0
   const send = (by: Side, from: string, to: string, more: Partial<OnlineMove> = {}) => {
@@ -48,7 +48,7 @@ describe('Seats', () => {
   })
   it('the friend gets the other colour, and both see the game begin', () => {
     for (const side of ['w', 'b'] as const) {
-      const host = player(), code = placed(rooms.create(null, side, host)).room.code, guest = placed(rooms.join(code, player())).room
+      const host = player(), code = placed(rooms.create(null, side, host)).room.code, guest = placed(rooms.join(code, KEY, player())).room
       expect(guest).toMatchObject({ side: side === 'w' ? 'b' : 'w', friend: 'here', game: { moves: [] } })
       expect(host.heard('room')).toEqual([['room', { ...guest, side }]])
     }
@@ -58,9 +58,9 @@ describe('Seats', () => {
   })
   it('refuses a third visitor and a wrong code', () => {
     const { code } = pair()
-    expect(rooms.join(code, player())).toEqual({ ok: false, reason: 'full' })
+    expect(rooms.join(code, THIRD, player())).toEqual({ ok: false, reason: 'full' })
     expect(rooms.look(code)).toEqual({ ok: false, reason: 'full' })
-    expect(rooms.join('AAAAAAAAAAAA', player())).toEqual({ ok: false, reason: 'gone' })
+    expect(rooms.join('AAAAAAAAAAAA', THIRD, player())).toEqual({ ok: false, reason: 'gone' })
   })
   it('the code alone never gives back a seat, and the two keys differ', () => {
     const { code, white, black } = pair()
@@ -140,12 +140,12 @@ describe('Going and coming back', () => {
   it('gives back the same position, clocks and seat', () => {
     const { w, b, code, black, send } = pair({ minutes: 5, add: 0 })
     send('w', 'e2', 'e4'); now += 7000
-    rooms.away(black.place, b); expect(w.heard('friend')).toEqual([['friend', 'away']])
+    rooms.away(black.place, b); expect(w.heard('friend')).toEqual([['friend', 'away', PATIENCE.beginning]])
     now += 5000
     const again = placed(rooms.back(code, black.key, player()))
     expect(again.room).toMatchObject({ side: 'b', friend: 'here', game: { moves: [{ from: 'e2', to: 'e4' }], clock: { w: 300_000, b: 288_000 } } })
     expect(gameFrom(again.room.game)!.state.fen).toBe(black.place.room.game!.state.fen)
-    expect(w.heard('friend')).toEqual([['friend', 'away'], ['friend', 'here']])
+    expect(w.heard('friend')).toEqual([['friend', 'away', PATIENCE.beginning], ['friend', 'here', null]])
   })
   it('the newest window plays and the older one is told', () => {
     const { w, b, code, black, white, send } = pair(), newer: Player = player()
@@ -161,7 +161,7 @@ describe('Going and coming back', () => {
   it('the one who waits may refresh, and the friend can join meanwhile', () => {
     const w = player(), { place, key, room: { code } } = placed(rooms.create(null, 'w', w))
     rooms.away(place, w)
-    expect(placed(rooms.join(code, player())).room.friend).toBe('away')
+    expect(placed(rooms.join(code, KEY, player())).room.friend).toBe('away')
     expect(placed(rooms.back(code, key, player())).room).toMatchObject({ friend: 'here', game: { moves: [] } })
   })
 })
@@ -173,10 +173,11 @@ describe('Rooms nobody needs', () => {
     now += 30 * MINUTE - 1; expect(gone(code)).toBe(false)
     now += 1; expect(gone(code)).toBe(true); expect(w.heard('closed')).toHaveLength(1); expect(rooms.size).toBe(0)
   })
-  it('goes when both are away for 5 minutes, not when one is', () => {
-    const { code, white, black, w, b } = pair()
-    rooms.away(white.place, w); now += 20 * MINUTE; expect(gone(code)).toBe(false)
-    rooms.away(black.place, b); now += 5 * MINUTE - 1; expect(gone(code)).toBe(false)
+  it('goes when both are away for 5 minutes, and then nobody has won', () => {
+    const { code, white, black, w, b, send } = pair()
+    send('w', 'e2', 'e4'); send('b', 'e7', 'e5')
+    rooms.away(white.place, w); rooms.away(black.place, b); now += 5 * MINUTE - 1; expect(gone(code)).toBe(false)
+    expect(white.place.room.game!.state.result).toBeNull()
     now += 1; expect(gone(code)).toBe(true)
   })
   it('goes 10 minutes after the end', () => {

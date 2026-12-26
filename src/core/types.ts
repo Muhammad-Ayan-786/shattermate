@@ -36,8 +36,9 @@ export type Seats = Record<Side, Seat>                    // who plays each side
 export type Limit = { minutes: number; add: number }      // add: seconds gained with every move
 export type Clock = Record<Side, number>                  // milliseconds left
 
-export type DrawReason = 'stalemate' | 'too-few-pieces' | 'threefold' | 'fifty-moves' | 'time'
-export type Result = { kind: 'checkmate' | 'resigned' | 'time'; winner: Side } | { kind: 'draw'; reason: DrawReason }
+export type DrawReason = 'stalemate' | 'too-few-pieces' | 'threefold' | 'fifty-moves' | 'time' | 'agreed'
+/* left: the friend went away for good, or stopped playing */
+export type Result = { kind: 'checkmate' | 'resigned' | 'time' | 'left'; winner: Side } | { kind: 'draw'; reason: DrawReason }
 
 export type GameState = {
   id: string

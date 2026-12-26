@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { OnlineMove } from '../../src/core/online'
-import { begin, good, heard, outcome, SITE } from './connect'
+import { PROTOCOL, type OnlineMove } from '../../src/core/online'
+import { begin, good, heard, KEY, outcome, SITE } from './connect'
 
 const nobody = { ok: false, reason: 'gone' }
 const later = (ms: number) => new Promise((r) => setTimeout(r, ms))
@@ -32,7 +32,7 @@ describe('Who may connect', () => {
   })
   it('the health page answers, everything else is not found', async () => {
     const { port } = await begin(), at = `http://localhost:${port}`
-    expect(await (await fetch(`${at}/health`)).json()).toEqual({ ok: true, protocol: 1 })
+    expect(await (await fetch(`${at}/health`)).json()).toEqual({ ok: true, protocol: PROTOCOL })
     expect((await fetch(`${at}/health`)).headers.get('x-powered-by')).toBeNull()
     for (const path of ['/', '/package.json', '/socket.io/socket.io.js']) expect((await fetch(at + path)).status, path).toBeGreaterThanOrEqual(400)
   })
@@ -42,7 +42,7 @@ describe('Bad behaviour', () => {
   it('a third visitor is refused, and hears nothing of the game', async () => {
     const { pair, player } = await begin(), { code, white, black, theirs } = await pair(), third = await player(), heardThere: unknown[] = []
     third.onAny((...what) => heardThere.push(what))
-    expect(await third.emitWithAck('join', { code })).toEqual({ ok: false, reason: 'full' })
+    expect(await third.emitWithAck('join', { code, key: 'B'.repeat(22) })).toEqual({ ok: false, reason: 'full' })
     expect(await third.emitWithAck('return', { code, key: 'A'.repeat(22) })).toEqual(nobody)
     expect(await third.emitWithAck('move', e4(theirs.room.game!.id))).toEqual(nobody)
     const arrives = heard(black, 'move')
@@ -51,12 +51,12 @@ describe('Bad behaviour', () => {
   })
   it('nobody can join their own room', async () => {
     const { player } = await begin(), host = await player(), { room } = good(await host.emitWithAck('create', { limit: null, side: 'w' }))
-    expect(await host.emitWithAck('join', { code: room.code })).toEqual({ ok: false, reason: 'full' })
+    expect(await host.emitWithAck('join', { code: room.code, key: KEY })).toEqual({ ok: false, reason: 'full' })
     expect(await (await player()).emitWithAck('look', { code: room.code })).toMatchObject({ ok: true, side: 'b' })
   })
   it('two friends press Join at the same moment: one gets the seat', async () => {
     const { player } = await begin(), host = await player(), { room: { code } } = good(await host.emitWithAck('create', { limit: null, side: 'w' }))
-    const two = await Promise.all([player(), player()]), answers = await Promise.all(two.map((p) => p.emitWithAck('join', { code })))
+    const two = await Promise.all([player(), player()]), answers = await Promise.all(two.map((p, i) => p.emitWithAck('join', { code, key: String(i).repeat(22) })))
     expect(answers.map((a) => a.ok).sort()).toEqual([false, true])
   })
   it('two moves at once: only the first counts', async () => {
@@ -96,7 +96,37 @@ describe('Bad behaviour', () => {
     for (let i = 0; i < 8; i++) expect((await (await player()).emitWithAck('return', { code, key: mine.key })).ok).toBe(true)
     const guesser = await player()
     for (let i = 0; i < 5; i++) expect(await guesser.emitWithAck('look', { code: 'ABCDEFGHJKLM' })).toEqual(nobody)
-    for (const ask of ['look', 'join'] as const) expect(await guesser.emitWithAck(ask, { code })).toEqual({ ok: false, reason: 'too-many' })
+    expect(await guesser.emitWithAck('look', { code })).toEqual({ ok: false, reason: 'too-many' })
+    expect(await guesser.emitWithAck('join', { code, key: KEY })).toEqual({ ok: false, reason: 'too-many' })
+  })
+})
+
+describe('Leaving, draws and another game', () => {
+  const begun = async (server: Awaited<ReturnType<typeof begin>>) => {
+    const p = await server.pair(), id = p.theirs.room.game!.id
+    good(await p.white.emitWithAck('move', e4(id))); good(await p.black.emitWithAck('move', e4(id, { ply: 1, by: 'b', from: 'e7', to: 'e5' })))
+    return p
+  }
+  it('leaving tells the friend at once', async () => {
+    const { white, black } = await begun(await begin()), ends = heard(white, 'end')
+    good(await black.emitWithAck('leave', {})); black.disconnect()
+    expect(await ends).toMatchObject({ result: { kind: 'left', winner: 'w' } })
+  })
+  it('a draw is agreed, and a new game begins with the colours changed', async () => {
+    const { white, black } = await begun(await begin()), offered = heard(black, 'draw'), ends = heard(white, 'end')
+    good(await white.emitWithAck('draw', {})); expect(await offered).toBe('theirs')
+    good(await black.emitWithAck('draw', {})); expect(await ends).toMatchObject({ result: { kind: 'draw', reason: 'agreed' } })
+    const next = heard(white, 'room')
+    good(await black.emitWithAck('rematch', {})); good(await white.emitWithAck('rematch', {}))
+    const room = await next
+    expect(room).toMatchObject({ side: 'b', game: { moves: [] } })
+    expect((await black.emitWithAck('move', e4(room.game!.id))).ok).toBe(true)
+  })
+  it('only the six reactions pass, and strangers can ask for nothing', async () => {
+    const server = await begin(), { white, black } = await server.pair(), stranger = await server.player(), said = heard(black, 'reaction')
+    expect(await (white as any).emitWithAck('react', { say: 'You are bad at this' })).toEqual({ ok: false, reason: 'malformed' })
+    good(await white.emitWithAck('react', { say: 'Good luck' })); expect(await said).toBe('Good luck')
+    for (const ask of ['resign', 'draw', 'decline', 'rematch', 'finish'] as const) expect(await stranger.emitWithAck(ask, {}), ask).toEqual(nobody)
   })
 })
 

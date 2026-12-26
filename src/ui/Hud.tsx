@@ -3,18 +3,19 @@ import { showTime, timeLeft } from '@/core/clock'
 import type { Kind, PlayedMove, Side } from '@/core/types'
 import { isComputer, soloSide } from '@/core/seats'
 import { LEVEL, nameOf, other, PIECE } from '@/core/words'
-import { useOnline } from '@/online/online'
+import { REACTIONS } from '@/core/online'
+import { react, useOnline } from '@/online/online'
 import { usePlay } from '@/stores/game'
 import { useSettings } from '@/stores/settings'
 import { useView, type ViewName } from '@/stores/view'
 import { Switch } from './controls'
-import { CameraIcon, CloseIcon, MenuIcon, MovesIcon, PieceIcon, SoundIcon, UndoIcon } from './icons'
+import { CameraIcon, CloseIcon, MenuIcon, MovesIcon, PieceIcon, SayIcon, SoundIcon, UndoIcon } from './icons'
 import { EffectsSlider, MusicButton, MusicSlider, TrackChoice } from './SoundControls'
 
 const LOW = 20_000
 
 /* Everything laid over a game: who is playing, their clocks and taken pieces, the moves, and three small buttons. */
-export function Hud({ onMenu, swing = true }: { onMenu: () => void; swing?: boolean }) {
+export function Hud({ onMenu, swing = true, online = false }: { onMenu: () => void; swing?: boolean; online?: boolean }) {
   const near = useView((s) => s.side)
   return (
     <div className="pointer-events-none absolute inset-0">
@@ -22,7 +23,7 @@ export function Hud({ onMenu, swing = true }: { onMenu: () => void; swing?: bool
       <Player side={near} className="tall:bottom-[calc(max(.5rem,env(safe-area-inset-bottom))+6.6rem)] wide:bottom-7 short:bottom-3" />
       <Check />
       <Moves />
-      <Controls home="seat" swing={swing} onMenu={onMenu}><TakeBack /><MovesButton /></Controls>
+      <Controls home="seat" swing={swing} onMenu={onMenu}><TakeBack />{online && <Say />}<MovesButton /></Controls>
     </div>
   )
 }
@@ -81,8 +82,31 @@ function Player({ side, className }: { side: Side; className: string }) {
         </h2>
         <Captured by={side} />
       </div>
+      <Said side={side} />
       {timed && <p className={`shrink-0 pl-3 text-[1.7rem] leading-none font-light tabular-nums transition-colors short:text-xl ${turn ? 'text-ivory' : 'text-ivory/70'}`}><Time side={side} /></p>}
     </section>
+  )
+}
+
+/* What a player just said, beside their plate for three seconds. */
+function Said({ side }: { side: Side }) {
+  const seat = usePlay((s) => s.state.seats[side]), online = usePlay((s) => s.mode === 'online'), said = useOnline((s) => s.said), [gone, setGone] = useState(0), near = useView((s) => s.side) === side
+  const at = said?.at ?? 0
+  useEffect(() => { const t = setTimeout(() => setGone(at), Math.max(0, at + 3000 - Date.now())); return () => clearTimeout(t) }, [at])
+  if (!online || !said || gone === at || said.by !== (seat === 'friend' ? 'friend' : 'you')) return null
+  return <p key={at} role="status" className={`arrive absolute rounded-xl border border-gold/50 bg-obsidian/90 px-4 py-2 text-base whitespace-nowrap text-ivory tall:right-0 ${near ? 'tall:bottom-full tall:mb-2' : 'tall:top-full tall:mt-2'} wide:left-full wide:ml-3`}>{said.say}</p>
+}
+
+/* Six things to say to the friend. No typing, so nobody can write anything unkind. */
+function Say() {
+  const { reactions, set } = useSettings(), on = useOnline((s) => s.line === 'on')
+  return (
+    <Panel name="Say something" icon={SayIcon}>
+      <div className="grid grid-cols-2 gap-2">
+        {REACTIONS.map((say) => <button key={say} type="button" disabled={!on} onClick={(e) => { e.currentTarget.closest<HTMLElement>('[popover]')?.hidePopover(); void react(say) }} className="min-h-11 rounded-lg border border-ivory/12 bg-ivory/[.03] px-2 text-[15px] text-ivory/85 transition-colors enabled:hover:border-gold/70 enabled:hover:text-ivory disabled:text-ivory/35">{say}</button>)}
+      </div>
+      <div className="mt-3 flex items-center justify-between border-t border-ivory/12 pt-2">Show your friend's words<Switch label="Show what your friend says" on={reactions} change={(on) => set({ reactions: on })} /></div>
+    </Panel>
   )
 }
 

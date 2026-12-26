@@ -43,5 +43,5 @@ const seated = (s: unknown) => ['human', 'friend', 'easy', 'medium', 'hard'].inc
 function fits({ limit, clock, ended, seats }: GameRecord) {
   if (seats && !(seated(seats.w) && seated(seats.b) && (seats.w === 'human' || seats.b === 'human'))) return false
   if (limit === null ? clock !== null : !(count(limit.minutes) && limit.minutes > 0 && count(limit.add) && clock && count(clock.w) && count(clock.b))) return false
-  return ended === null || ended.kind === 'draw' || (['checkmate', 'resigned', 'time'].includes(ended.kind) && ['w', 'b'].includes(ended.winner as Side))
+  return ended === null || ended.kind === 'draw' || (['checkmate', 'resigned', 'time', 'left'].includes(ended.kind) && ['w', 'b'].includes(ended.winner as Side))
 }

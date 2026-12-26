@@ -5,7 +5,7 @@ import { describeLimit } from '@/core/clock'
 import { Game } from '@/core/game'
 import { readCode, showCode } from '@/core/online'
 import { SIDE } from '@/core/words'
-import { join, leave, useOnline, visit, type Trouble } from '@/online/online'
+import { join, leave, rematch, useOnline, visit, type Trouble } from '@/online/online'
 import { usePlay } from '@/stores/game'
 import { PLAY_VIEW, useView } from '@/stores/view'
 import { Action, Back, PANEL, Quiet } from '@/ui/controls'
@@ -14,6 +14,7 @@ import { Hud } from '@/ui/Hud'
 import { PieceIcon } from '@/ui/icons'
 import { Promotion } from '@/ui/Promotion'
 import { Ending, useEnding } from './Ending'
+import { Messages } from './Messages'
 import { useBoardKeys } from './useBoardKeys'
 
 export const TROUBLE: Record<Trouble, string> = {
@@ -24,6 +25,9 @@ export const TROUBLE: Record<Trouble, string> = {
   'too-many': 'Too many tries. Please wait a few minutes.',
   busy: 'The server is full right now. Please try again later.',
   stopped: 'The server stopped, so this game has ended.',
+  'called-off': 'Your friend left before the game began. Nobody has lost.',
+  idle: 'Nobody moved for a long time, so the game was closed.',
+  ended: 'This game ended while you were away.',
   'no-answer': 'The server does not answer. Please try again.',
 }
 
@@ -155,14 +159,18 @@ function Play({ code }: { code: string }) {
   useEffect(() => { if (showEnd) useView.getState().show('end') }, [showEnd])
   useBoardKeys(useCallback(() => setMenu(true), []))
   useCall()
-  const again = () => { leave(); go('/online') }
+  // another game with the same friend, as long as the friend is there
+  const { friend, rematch: asked } = room!, alone = line === 'off' || friend === 'gone'
+  const again = () => { if (alone) { leave(); go('/online') } else void rematch() }
+  const name = alone ? 'New game' : asked === 'yours' ? 'Waiting for your friend' : asked === 'theirs' ? 'Play again' : 'Rematch'
+  const note = line === 'lost' ? 'Reconnecting' : friend === 'gone' ? (line === 'off' ? 'This room is closed' : game!.state.result?.kind === 'left' ? '' : 'Your friend has left') : asked === 'theirs' ? 'Your friend wants a rematch' : friend === 'away' ? 'Your friend is away' : ''
   return (
     <main className="pointer-events-none absolute inset-0">
       <h1 className="sr-only">{BRAND.name}</h1>
-      {showEnd ? <Ending again={again} name="New game" replay={false} look={() => { setSeen(id); useView.getState().show('seat') }} leave={leave} /> : <Hud swing={false} onMenu={() => setMenu(true)} />}
-      {line !== 'on' && !ended && <p role="status" className="smoked absolute top-24 left-1/2 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 px-7 py-3 text-lg">Reconnecting</p>}
+      {showEnd ? <Ending again={again} name={name} waiting={asked === 'yours' || line === 'lost'} note={note} look={() => { setSeen(id); useView.getState().show('seat') }} leave={leave} /> : <Hud swing={false} online onMenu={() => setMenu(true)} />}
+      {!showEnd && <Messages />}
       <Promotion />
-      <GameMenu open={menu} close={() => setMenu(false)} rematch={again} online={{ from: `/online/${showCode(code)}`, leave }} />
+      <GameMenu open={menu} close={() => setMenu(false)} rematch={again} again={name} online={{ from: `/online/${showCode(code)}`, leave }} />
       <p className="sr-only" aria-live="polite">{spoken}</p>
     </main>
   )

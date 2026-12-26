@@ -19,6 +19,7 @@ export const FirstIcon = line(<path d="m17 6-6 6 6 6M7 6v12" />)
 export const MovesIcon = line(<path d="M5 6.5h1.500M10 6.500h9M5 12h1.500M10 12h9M5 17.500h1.500M10 17.500h9" />)
 export const CloseIcon = line(<path d="m7 7 10 10M17 7 7 17" />)
 export const DeleteIcon = line(<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.8 12.5h9.4L17.5 7M10.300 10.5v5.5M13.700 10.5v5.5" />)
+export const SayIcon = line(<path d="M4 5.5h16v10.500h-8.500L7.500 19.500V16H4zM8 9.300h8M8 12.300h5" />)
 export const StopIcon = line(<path d="M7 7h10v10H7z" />)
 
 /* A taken piece. Glass is a filled ivory shape, obsidian is dark with a gold edge. */

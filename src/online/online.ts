@@ -1,16 +1,19 @@
 import type { Socket } from 'socket.io-client'
 import { create } from 'zustand'
 import type { Game } from '@/core/game'
-import { PROTOCOL, type FromServer, type OnlineMove, type OnlineRefusal, type RoomView, type ToServer } from '@/core/online'
+import { hasBegun, PROTOCOL, type FromServer, type OnlineMove, type OnlineRefusal, type Reaction, type RoomView, type ToServer } from '@/core/online'
 import { gameFrom } from '@/core/record'
 import type { Limit, MoveMessage, Seats, Side } from '@/core/types'
+import { other, SIDE } from '@/core/words'
+import { keepGame } from '@/storage/history'
 import { postMoves, usePlay } from '@/stores/game'
-import { dropKey, keepKey, keyFor } from './keys'
+import { useSettings } from '@/stores/settings'
+import { dropKey, keepKey, keyFor, newKey } from './keys'
 
 /* The connection to the server, and the room this player is in. It lives beside the pages, so going to Settings does not end it.
    The server decides. A move shows here at once, and the board goes back if the server says no. */
 
-export type Trouble = 'gone' | 'full' | 'moved-elsewhere' | 'old-page' | 'too-many' | 'busy' | 'stopped' | 'no-answer'
+export type Trouble = 'gone' | 'full' | 'moved-elsewhere' | 'old-page' | 'too-many' | 'busy' | 'stopped' | 'no-answer' | 'called-off' | 'idle' | 'ended'
 type Online = {
   line: 'off' | 'connecting' | 'on' | 'lost'
   code: string | null                                // the room this page is about
@@ -18,8 +21,13 @@ type Online = {
   offer: { limit: Limit | null; side: Side } | null  // what a friend sees before joining
   game: Game | null                                  // a new object when another position must be shown
   trouble: Trouble | null
+  until: number | null                               // when a friend who is away has lost
+  cut: number | null                                 // since when this player's own line is lost
+  moved: number                                      // when the last move was made, or the game began
+  news: { text: string; at: number } | null          // something to say for a moment
+  said: { by: 'you' | 'friend'; say: Reaction; at: number } | null
 }
-const NOTHING: Online = { line: 'off', code: null, room: null, offer: null, game: null, trouble: null }
+const NOTHING: Online = { line: 'off', code: null, room: null, offer: null, game: null, trouble: null, until: null, cut: null, moved: 0, news: null, said: null }
 export const useOnline = create<Online>(() => NOTHING)
 const { getState: now, setState: set } = useOnline
 
@@ -37,6 +45,16 @@ function stop(trouble: Trouble) {
   close()
   set({ trouble, line: 'off' })
 }
+/* After the end nothing is lost when the room goes: the board and the result stay, only a rematch is not possible any more. */
+function rest() {
+  const { code, room } = now()
+  close()
+  if (code) dropKey(code)
+  set({ line: 'off', room: room && { ...room, friend: 'gone', rematch: null } })
+}
+const tell = (text: string) => set({ news: { text, at: Date.now() } })
+/* Every move goes to History, so that a game that breaks off can still be looked at. */
+function keep() { const { game } = now(); if (game && hasBegun(game.state.moves.length)) keepGame(game.state) }
 function close() {
   socket?.removeAllListeners(); socket?.disconnect()
   socket = null; opening = null; sent = null
@@ -58,18 +76,30 @@ function connect(): Promise<void> {
         else setTimeout(() => { if (socket === s) s.connect() }, 3000)
       })
       s.on('disconnect', () => {
-        set({ line: 'lost' })
+        set({ line: 'lost', cut: now().cut ?? Date.now(), until: null })
         if (!s.active) setTimeout(() => { if (socket === s) s.connect() }, 1000)
       })
       s.on('room', take)
-      s.on('friend', (friend) => { const { room } = now(); if (room) set({ room: { ...room, friend } }) })
+      s.on('friend', (friend, left) => {
+        const { room, game } = now()
+        if (!room) return
+        set({ room: { ...room, friend }, until: left === null ? null : Date.now() + left })
+        if (room.friend === 'away' && friend === 'here' && !game?.state.result) tell('Your friend is back')
+      })
+      s.on('draw', (asking) => {
+        const { room } = now()
+        if (room) set({ room: { ...room, draw: asking === 'declined' ? null : asking } })
+        if (asking === 'declined') tell('Your friend wants to play on')
+      })
+      s.on('rematch', (rematch) => { const { room } = now(); if (room) set({ room: { ...room, rematch } }) })
+      s.on('reaction', (say) => { if (useSettings.getState().reactions) set({ said: { by: 'friend', say, at: Date.now() }, news: null }) })
       s.on('move', arrived)
       s.on('end', ({ gameId, result, clock }) => {
         const { game } = now()
         if (game?.id !== gameId) return
-        game.restore(clock, result); show()
+        game.restore(clock, result); set({ until: null }); show(); keep()
       })
-      s.on('closed', () => stop(now().game?.state.result ? 'gone' : 'stopped'))
+      s.on('closed', (why) => { const { game } = now(); if (game?.state.result) rest(); else stop(why === 'idle' && !game ? 'gone' : why) })
       s.on('replaced', () => stop('moved-elsewhere'))
     })
   })())
@@ -96,11 +126,18 @@ document.addEventListener('visibilitychange', () => void check())
 async function greet() {
   const { code } = now(), line = socket
   if (!code) return set({ line: 'on' })
-  const key = keyFor(code), answer = key ? await ask('return', { code, key }) : await ask('look', { code })
+  const key = keyFor(code)
+  let answer = key ? await ask('return', { code, key }) : await ask('look', { code })
+  if (key && !answer.ok && answer.reason === 'gone' && line === socket && now().code === code) {
+    const { game } = now()
+    if (game?.state.result) return rest()
+    dropKey(code)
+    if (game) return stop('ended')
+    answer = await ask('look', { code })                           // joining may never have reached the server: the seat is still free
+  }
   if (line !== socket || now().code !== code) return               // the player has gone elsewhere meanwhile
   if (!answer.ok) {
     if (answer.reason === 'no-answer') { if (line?.connected) stop('no-answer'); return }
-    if (answer.reason === 'gone' && key) dropKey(code)
     return stop(TROUBLE[answer.reason] ?? 'no-answer')
   }
   if ('room' in answer) take(answer.room)
@@ -110,8 +147,9 @@ async function greet() {
 /* The whole room, as the server sees it. */
 function take(room: RoomView) {
   const time = Date.now(), seats: Seats = room.side === 'w' ? { w: 'human', b: 'friend' } : { w: 'friend', b: 'human' }
-  const next = room.game && gameFrom({ ...room.game, seats }), was = now().game
-  if (!next) { sent = null; return set({ line: 'on', room, offer: null }) }
+  const next = room.game && gameFrom({ ...room.game, seats }), { game: was, line } = now()
+  const times = { until: room.left === null ? null : time + room.left, cut: null, moved: time - room.still }
+  if (!next) { sent = null; return set({ line: 'on', room, offer: null, ...times }) }
   next.keepsTime = false
   next.run(true, time)
   // a move made just as the line broke never arrived: it is sent again
@@ -122,8 +160,11 @@ function take(room: RoomView) {
     if (next.state.result && !was.state.result) was.restore(next.state.clock, next.state.result)
     else was.setClock(next.state.clock, time)
   }
-  set({ line: 'on', room, offer: null, game: same ? was : next })
+  set({ line: 'on', room, offer: null, game: same ? was : next, ...times })
   if (same) show()
+  if (was && was.id !== next.id) tell(`A new game. You play ${SIDE[room.side]}`)
+  else if (line === 'lost' && !next.state.result) tell('You are connected again')
+  keep()
   if (again) void send(again)
 }
 /* The game may be on the board, or behind another page. */
@@ -134,7 +175,7 @@ function arrived(message: MoveMessage) {
   if (game?.id === message.gameId && message.ply < game.state.moves.length) return          // known already
   const { mode, submit } = usePlay.getState()
   if (!game || !(mode === 'online' ? submit(move) : game.play(move).ok)) return void greet()
-  game.setClock(message.clock ?? null, time); show()
+  game.setClock(message.clock ?? null, time); set({ moved: time }); show(); keep()
 }
 
 async function send(move: OnlineMove) {
@@ -144,7 +185,7 @@ async function send(move: OnlineMove) {
   if (sent !== move) return
   if (answer.ok) {
     sent = null
-    if (game?.state.moves.length === move.ply + 1) { game.setClock(answer.clock, Date.now()); show() }
+    if (game?.state.moves.length === move.ply + 1) { game.setClock(answer.clock, Date.now()); set({ moved: Date.now() }); show(); keep() }
   } else if (answer.reason === 'moved-elsewhere' || answer.reason === 'gone') stop(answer.reason)
   else {
     if (answer.reason !== 'no-answer') sent = null   // refused: the true position comes back
@@ -153,10 +194,19 @@ async function send(move: OnlineMove) {
 }
 postMoves(({ v, gameId, ply, by, from, to, promotion }) => { void send({ v, gameId, ply, by, from, to, ...(promotion && { promotion }) }) })
 
-/* Leaves a room for good, or an invitation that was only looked at. */
+/* Whether leaving now loses a game. */
+export const inGame = ({ game, trouble }: Online) => !!game && !trouble && !game.state.result && hasBegun(game.state.moves.length)
+
+/* Leaves a room for good, or an invitation that was only looked at. The friend is told at once and does not have to wait. */
 export function leave() {
-  const { code, room } = now()
-  if (room && socket?.connected) socket.emit('leave', {}, () => {})
+  const { code, room, game } = now()
+  if (room && socket?.connected && inGame(now())) { game!.conclude({ kind: 'left', winner: other(room.side) }, Date.now()); keep() }
+  if (room && socket?.connected) {
+    // the server forgets a message that arrives together with the end of the line, so the line stays until it has answered
+    const line = socket
+    line.removeAllListeners(); socket = null
+    line.timeout(3000).emit('leave', {}, () => { line.disconnect() })
+  }
   if (code && room) dropKey(code)
   close(); set(NOTHING)
 }
@@ -181,8 +231,24 @@ export async function visit(code: string) {
 export async function join() {
   const { code } = now()
   if (!code || !socket) return
-  const mine = socket, answer = await ask('join', { code })
-  if (mine !== socket) return
-  if (!answer.ok) return stop(TROUBLE[answer.reason as OnlineRefusal] ?? 'no-answer')
-  keepKey(code, answer.key); take(answer.room)
+  const mine = socket, key = keyFor(code) ?? newKey()
+  keepKey(code, key)                                 // before asking: if the answer is lost, this still opens the seat
+  const answer = await ask('join', { code, key })
+  if (mine !== socket || now().room) return
+  if (answer.ok) return take(answer.room)
+  if (answer.reason === 'no-answer') { if (mine.connected) await greet(); return }
+  dropKey(code); stop(TROUBLE[answer.reason] ?? 'no-answer')
 }
+
+/* ---- in the game. Every answer that matters comes back as an event, to both players alike. */
+export const resign = () => ask('resign', {})
+export const decline = () => ask('decline', {})
+export const stopWaiting = () => ask('finish', {})
+export const rematch = () => ask('rematch', {})
+/* Offers a draw, or accepts the friend's. */
+export async function draw() {
+  const answer = await ask('draw', {})
+  if (!answer.ok && answer.reason === 'not-now') tell('You can offer a draw again after your next move')
+  else if (answer.ok && now().room?.draw === 'yours') tell('You offered a draw')
+}
+export async function react(say: Reaction) { if ((await ask('react', { say })).ok) set({ said: { by: 'you', say, at: Date.now() } }) }

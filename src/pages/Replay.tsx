@@ -104,7 +104,7 @@ function Film({ record, states }: { record: GameRecord; states: GameState[] }) {
         <p className="text-ivory/80">{how}</p>
         <p className="text-sm text-ivory/65 short:hidden">{when(record.savedAt)}</p>
         <div className="pointer-events-auto mt-2 flex gap-6 wide:flex-col wide:items-start wide:gap-1 short:mt-0 short:flex-row short:gap-5">
-          {!final.result && <button type="button" onClick={resume} className={button}>Resume</button>}
+          {!final.result && !Object.values(final.seats).includes('friend') && <button type="button" onClick={resume} className={button}>Resume</button>}
           <button type="button" aria-pressed={asked} onClick={() => { setAsked(!asked); if (!asked) prepare().catch(() => {}) }} className={button}>{asked ? 'Hide analysis' : 'Analyse'}</button>
           <button type="button" onClick={remove} onBlur={() => setSure(false)} className={`${button} text-ivory/75`}>{sure ? 'Yes, delete it' : 'Delete'}</button>
         </div>

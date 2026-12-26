@@ -2,7 +2,7 @@ import { expect, it } from 'vitest'
 import { Game } from '@/core/game'
 import { gameFrom, recordOf } from '@/core/record'
 import { soloSide } from '@/core/seats'
-import type { Seats, Square } from '@/core/types'
+import type { Result, Seats, Square } from '@/core/types'
 import { describe, describeEnd, describeGame, nameOf } from '@/core/words'
 
 /* A game with a friend at another screen. */
@@ -22,6 +22,13 @@ it('says plainly how a friend won or lost', () => {
   expect(describeEnd(ended('w', 'time'))).toEqual(['Time', 'Your friend wins. You ran out of time'])
   expect(describeEnd(ended('b', 'resigned'))).toEqual(['You win', 'Your friend resigned after 1 move'])
   expect(describe(ended('b', 'time'))).toBe('Your friend ran out of time. You win')
+})
+it('says plainly who left, and what was agreed', () => {
+  const ended = (result: Result) => { const g = new Game('g', undefined, null, seats); play(g, 'w', 'e2', 'e4'); play(g, 'b', 'e7', 'e5'); g.conclude(result, 0); return g.state }
+  const won = ended({ kind: 'left', winner: 'b' }), lost = ended({ kind: 'left', winner: 'w' }), drawn = ended({ kind: 'draw', reason: 'agreed' })
+  expect([won, lost, drawn].map(describeEnd)).toEqual([['Your friend left', 'You win after 1 move'], ['You were away', 'Your friend wins. You were gone too long'], ['Draw', 'You both agreed']])
+  expect([won, lost, drawn].map((s) => describeGame(s)[1])).toEqual(['You won, your friend left', 'You lost, you left', 'Draw'])
+  for (const state of [won, lost, drawn]) expect(gameFrom(recordOf(state, 0))!.state.result).toEqual(state.result)
 })
 it('leaves it to the server to say when the time is up', () => {
   const game = new Game('g', undefined, { minutes: 1, add: 0 }, seats)

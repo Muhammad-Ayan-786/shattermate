@@ -5,7 +5,7 @@ import { readCode, showCode } from '@/core/online'
 import type { Kind, Level, Limit, Side } from '@/core/types'
 import { LEVEL } from '@/core/words'
 import { prepare } from '@/engine/engine'
-import { createRoom, leave as leaveRoom, useOnline } from '@/online/online'
+import { createRoom, inGame, leave as leaveRoom, useOnline } from '@/online/online'
 import { usePlay } from '@/stores/game'
 import { useSettings } from '@/stores/settings'
 import { useView } from '@/stores/view'
@@ -39,7 +39,7 @@ export function Setup({ kind = 'two' }: { kind?: keyof typeof TITLE }) {
   }, [computer])
   const limit = { untimed: null, blitz: { minutes: 5, add: 0 }, rapid: { minutes: 10, add: 0 }, custom: { minutes: MINUTES[minutes], add: SECONDS[add] } }[preset]
 
-  const [busy, setBusy] = useState(false), [coded, setCoded] = useState(false), trouble = useOnline((s) => s.trouble)
+  const [busy, setBusy] = useState(false), [coded, setCoded] = useState(false), trouble = useOnline((s) => s.trouble), playing = useOnline(inGame)
   useEffect(() => { if (online && !useOnline.getState().room) leaveRoom() }, [online])         // nothing left from an earlier try
   async function invite() {
     set({ limit }); setBusy(true)
@@ -86,6 +86,7 @@ export function Setup({ kind = 'two' }: { kind?: keyof typeof TITLE }) {
         </Part>
         <Part name="Theme"><ThemeChoice /></Part>
         <div className="sticky bottom-0 z-10 mt-6 shadow-[0_14px_0_14px_rgb(20_23_29/.94),0_0_22px_16px_rgb(20_23_29/.9)] short:mt-3">{online ? <Action onClick={() => void invite()} disabled={busy} className="w-full disabled:opacity-70">{busy ? 'Connecting' : 'Create the game'}</Action> : <Action onClick={begin} className="w-full">Begin</Action>}</div>
+        {online && !busy && playing && <p className="mt-4 text-center text-base text-ivory/85">You still have a game with a friend. A new one ends it, and your friend wins.</p>}
         {online && busy && <Connecting className="mt-4 text-center text-base text-ivory/75" quiet />}
         {online && !busy && trouble && <p role="alert" className="mt-4 text-center text-base text-ivory/85">{TROUBLE[trouble]}</p>}
       </section>
