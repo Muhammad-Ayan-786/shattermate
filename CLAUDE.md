@@ -36,6 +36,13 @@ Cinematic 3D chess for the browser. Requirements, folders, versions and phases a
 - Whatever a theme creates it must also dispose. Check `skygambit.gl.info.memory` after changing themes a few times: it must not grow.
 - After changing a shader, check that its code really runs. three.js renames shader parts between versions, and an `#ifdef` on an old name is skipped without an error.
 
+## Online (version 2)
+- `server/` is a workspace with its own `package.json`. It runs the same `Game` from `src/core` as the browser. The game never imports from `server/`.
+- Everything either side can say is in `src/core/online.ts`. A new message also needs its shape in `server/messages.ts`; one that is not there is refused. If an old page could not talk to a new server any more, raise `PROTOCOL`.
+- The rules of a room are in `server/rooms.ts`: no network code, and the time comes from outside, so `tests/server/rooms.test.ts` uses a pretend clock. `server/server.ts` is the network part.
+- The server uses its own time for every move, never the player's. A player never learns the other one's seat key.
+- Browsers do not apply CORS to WebSockets: `allowRequest` in `server.ts` checks the site. The list is `SITE`; without it only this computer's own ports may connect.
+
 ## Look
 - Obsidian #0B0B0D, ivory #EDE6D6, gold #C6A15B, ember #E0702F (sparingly). No purple, indigo, neon or gradient text. Blue only in the sky.
 - All text in Hanken Grotesk: `font-title` for titles (light, close), `herald` for Check and Checkmate (capitals, wide). Bodoni Moda only on the board. The logo is a picture, not typed.
@@ -61,6 +68,7 @@ Cinematic 3D chess for the browser. Requirements, folders, versions and phases a
 ## Commands
 - `npm run dev` starts the game at http://localhost:5173. `npm run build` checks the types and makes the finished version.
 - `npm test` runs the rules and tap tests. `npm run test:browser` builds the game and plays it in Chrome (about a minute). `npm run dev:pane` (port 5178, its own cache) is for Claude's preview, so it never blocks `npm run dev`.
+- `npm run server` starts the online server at http://localhost:3001 (`/health` shows it is awake). `npm run test:server` tests it, naming every test; `npm test` includes them. `tests/server/play.ts` plays whole games over real connections.
 - `/play/game` takes `?view=seat|low|close|above`, `&side=b` `&theme=dusk|night|aurora|hall` and `&quality=low|medium|high`, for quick comparisons. The theme and quality are remembered.
 - `python tools/build_pieces.py` rebuilds the piece shapes, `python tools/build_board.py` the frame and stone textures, `python tools/build_noise.py` the cloud texture. All need numpy and scipy; the first two also need manifold3d, the second also Pillow.
 - The knight's horse comes from Poly Haven: `python tools/import_knight.py <folder with its files>` makes `tools/knight.npz`, which `build_pieces.py` reads. Its carving was only a picture of surface directions; the script turns it into real shape, because glass needs real edges.
@@ -85,7 +93,7 @@ Cinematic 3D chess for the browser. Requirements, folders, versions and phases a
 - [x] Phase 10: opening, two kings clash, approved 25 December 2026
 - [x] Phase 11: new look, name (Shattermate), logo and landing page, approved 25 December 2026
 - [x] Plan for version 2, online play with a friend (`SRS.md`, section 10), approved 26 December 2026
-- [ ] Phase 12: online server, rooms, server-checked moves
+- [x] Phase 12: online server, rooms, server-checked moves, approved 26 December 2026
 - [ ] Phase 13: invite, waiting room, live play
 - [ ] Phase 14: clocks, reconnecting, resign, draw, rematch, reactions, History
 - [ ] Phase 15: two browsers and a real phone, then publishing. The user chooses the host

@@ -281,7 +281,7 @@ What version 1 does stays as it is. Online play is added beside it.
 | Away before both have moved once | The game is called off. Nobody loses |
 | Both away for 5 minutes | The room is removed, without a winner |
 | Nobody joins for 30 minutes | The room is removed |
-| Untimed, no move for 2 hours | The room is removed, without a winner |
+| No clock running and no move for 2 hours | The room is removed, without a winner |
 | Game over | The room stays 10 minutes for a rematch |
 
 ### 10.3 How it works
@@ -311,7 +311,9 @@ The server decides. It keeps one `Game` from `src/core` for each room, the same 
 **Folders**
 ```
 server/            its own package.json, so the game never carries server packages
-  index.ts         Express (a health page), Socket.IO, limits, shutting down
+  index.ts         settings from the host, starting and stopping
+  server.ts        Express (a health page), Socket.IO, who may connect, answering messages
+  limits.ts        how often, and whose address
   rooms.ts         rooms, seats, timers. No network code, so tests can run it with a pretend clock
   messages.ts      zod checks for everything that arrives
 src/core/online.ts   the messages, shared. Plain TypeScript, like the rest of core
@@ -323,7 +325,8 @@ tests/server/        rooms, then whole games over a real connection
 ### 10.4 Safety
 - Every message is checked for shape and size before anything reads it. More than 4 KB closes the connection. Unknown fields are refused.
 - Only my site may connect. Browsers do not apply CORS to WebSocket connections, so the server also checks the address itself on every connection. This stops other websites, not a program that lies about where it comes from; the limits below are for that.
-- Limits for each internet address: 10 new rooms in 10 minutes, 30 tries at a code in 10 minutes, 10 connections at once. For each connection: 20 messages in 10 seconds. For the whole server: 500 rooms.
+- Limits for each internet address: 10 new rooms in 10 minutes, 30 wrong codes or keys in 10 minutes, 10 connections at once. For each connection: 20 messages in 10 seconds, and who sends 20 more is cut off. For the whole server: 500 rooms.
+- Measured on this laptop on 26 December 2026: checking a move takes the server 1.4 milliseconds, 99 of 100 under 4.2, and a new room about 10 KB of memory.
 - Nothing about a player is stored. Internet addresses are held in memory for the limits only and are not written to the log.
 - A friend could use a chess engine elsewhere. Nothing here can notice that.
 
