@@ -1,21 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-
-const loaded = (page: Page) => page.locator('[role=status][aria-hidden=true]').waitFor({ state: 'attached' })
-const moves = (page: Page) => page.getByRole('list', { name: 'Moves' })
-
-/* Moves the marker with the arrow keys, as a player without a mouse would. The first press only shows it, on e2. */
-function keyboard(page: Page) {
-  let at = ''
-  const go = async (to: string) => {
-    if (!at) { await page.keyboard.press('ArrowUp'); at = 'e2' }
-    const right = to.charCodeAt(0) - at.charCodeAt(0), up = +to[1] - +at[1]
-    for (let i = 0; i < Math.abs(right); i++) await page.keyboard.press(right > 0 ? 'ArrowRight' : 'ArrowLeft')
-    for (let i = 0; i < Math.abs(up); i++) await page.keyboard.press(up > 0 ? 'ArrowUp' : 'ArrowDown')
-    at = to
-    await page.keyboard.press('Enter')
-  }
-  return async (move: string) => { await go(move.slice(0, 2)); await go(move.slice(2, 4)) }
-}
+import { keyboard, loaded, moves } from './hands'
 
 async function twoPlayers(page: Page, clock = 'Untimed') {
   await page.goto('/play?quality=low'); await loaded(page)
@@ -41,7 +25,7 @@ test('nobody rushes past the capture on the landing page, however fast they scro
   await page.mouse.move(400, 300)
   const seen: Record<string, number> = {}, start = Date.now()
   let next = 0
-  while (Date.now() - start < 15_000) {
+  while (!seen['Four skies'] && Date.now() - start < 25_000) {           // a busy computer takes longer to load
     await page.mouse.wheel(0, 400)
     if (Date.now() > next) { const name = await scene(page).getAttribute('aria-label'); seen[name!] ??= Date.now(); next = Date.now() + 60 }
     await page.waitForTimeout(25)

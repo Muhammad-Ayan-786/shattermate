@@ -12,6 +12,8 @@ export class Game {
   private since: number | null = null
   private ticking = false
   private ended: Result | null = null
+  /* False online: only the server says when somebody's time is up. */
+  keepsTime = true
 
   constructor(readonly id: string, readonly startFen = new Chess().fen(), readonly limit: Limit | null = null, readonly seats: Seats = TWO_PLAYERS) {
     this.chess = new Chess(startFen)
@@ -44,7 +46,7 @@ export class Game {
   }
   /* Ends the game if the side to move has no time left. */
   checkTime(now: number): boolean {
-    if (this.now.result || !this.clock || timeLeft(this.now, this.now.turn, now) > 0) return false
+    if (!this.keepsTime || this.now.result || !this.clock || timeLeft(this.now, this.now.turn, now) > 0) return false
     const loser = this.now.turn, winner = loser === 'w' ? 'b' : 'w'
     this.end(canMate(this.chess, winner) ? { kind: 'time', winner } : { kind: 'draw', reason: 'time' }, now)
     return true
@@ -64,7 +66,13 @@ export class Game {
     this.now = this.look()
     return true
   }
-  /* For a game read back from a save. */
+  /* What the server says both have left, at this moment. */
+  setClock(clock: Clock | null, now: number) {
+    this.clock = clock
+    if (this.since !== null) this.since = now
+    this.now = this.look()
+  }
+  /* For a game read back from a save, or ended by the server. */
   restore(clock: Clock | null, ended: Result | null) {
     this.clock = clock; this.since = null; this.ended = ended
     this.now = this.look()

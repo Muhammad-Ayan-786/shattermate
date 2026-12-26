@@ -40,6 +40,10 @@ Cinematic 3D chess for the browser. Requirements, folders, versions and phases a
 - `server/` is a workspace with its own `package.json`. It runs the same `Game` from `src/core` as the browser. The game never imports from `server/`.
 - Everything either side can say is in `src/core/online.ts`. A new message also needs its shape in `server/messages.ts`; one that is not there is refused. If an old page could not talk to a new server any more, raise `PROTOCOL`.
 - The rules of a room are in `server/rooms.ts`: no network code, and the time comes from outside, so `tests/server/rooms.test.ts` uses a pretend clock. `server/server.ts` is the network part.
+- In the browser, `src/online/online.ts` holds the connection and the room beside the pages, so Settings does not end a game. A move shows at once, then goes to the server; `take` puts the server's whole position back after any doubt. `game.keepsTime` is false online: only the server ends a game on time.
+- Ending an attempt to connect by hand (`disconnect()` then `connect()`) left the line dead when tried: let Socket.IO try again by itself.
+- `isComputer(seat)` asks whether a seat is an engine. `human`, `friend` and the levels are the seats.
+- To test a bad connection for real, put a small relay between the page and the server that can refuse or go silent. Closing it in the browser's tools only shows part of it.
 - The server uses its own time for every move, never the player's. A player never learns the other one's seat key.
 - Browsers do not apply CORS to WebSockets: `allowRequest` in `server.ts` checks the site. The list is `SITE`; without it only this computer's own ports may connect.
 
@@ -67,8 +71,8 @@ Cinematic 3D chess for the browser. Requirements, folders, versions and phases a
 
 ## Commands
 - `npm run dev` starts the game at http://localhost:5173. `npm run build` checks the types and makes the finished version.
-- `npm test` runs the rules and tap tests. `npm run test:browser` builds the game and plays it in Chrome (about a minute). `npm run dev:pane` (port 5178, its own cache) is for Claude's preview, so it never blocks `npm run dev`.
-- `npm run server` starts the online server at http://localhost:3001 (`/health` shows it is awake). `npm run test:server` tests it, naming every test; `npm test` includes them. `tests/server/play.ts` plays whole games over real connections.
+- `npm test` runs the rules and tap tests. `npm run test:browser` builds the game and plays it in Chrome (about four minutes; `npx playwright test online` or `game` plays one half). `npm run dev:pane` (port 5178, its own cache) is for Claude's preview, so it never blocks `npm run dev`.
+- `npm run server` starts the online server at http://localhost:3001 (`/health` shows it is awake). `npm run test:server` tests it, naming every test; `npm test` includes them. To play online on this computer, run it beside `npm run dev`. The browser tests start it themselves. `tests/server/play.ts` plays whole games over real connections.
 - `/play/game` takes `?view=seat|low|close|above`, `&side=b` `&theme=dusk|night|aurora|hall` and `&quality=low|medium|high`, for quick comparisons. The theme and quality are remembered.
 - `python tools/build_pieces.py` rebuilds the piece shapes, `python tools/build_board.py` the frame and stone textures, `python tools/build_noise.py` the cloud texture. All need numpy and scipy; the first two also need manifold3d, the second also Pillow.
 - The knight's horse comes from Poly Haven: `python tools/import_knight.py <folder with its files>` makes `tools/knight.npz`, which `build_pieces.py` reads. Its carving was only a picture of surface directions; the script turns it into real shape, because glass needs real edges.
@@ -94,6 +98,6 @@ Cinematic 3D chess for the browser. Requirements, folders, versions and phases a
 - [x] Phase 11: new look, name (Shattermate), logo and landing page, approved 25 December 2026
 - [x] Plan for version 2, online play with a friend (`SRS.md`, section 10), approved 26 December 2026
 - [x] Phase 12: online server, rooms, server-checked moves, approved 26 December 2026
-- [ ] Phase 13: invite, waiting room, live play
+- [x] Phase 13: invite, waiting room, live play, approved 26 December 2026
 - [ ] Phase 14: clocks, reconnecting, resign, draw, rematch, reactions, History
 - [ ] Phase 15: two browsers and a real phone, then publishing. The user chooses the host

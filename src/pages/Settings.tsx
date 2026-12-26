@@ -10,11 +10,11 @@ const LEVELS: [QualityName | 'auto', string][] = [['auto', 'Auto'], ['low', 'Low
 
 export function Settings() {
   const { quality, swing, dim, takebacks, moves, set } = useSettings(), speed = useView((s) => s.speed), level = useView((s) => s.level)
-  const from = (useLocation().state as { from?: string } | null)?.from === '/play/game' ? '/play/game' : '/play'
+  const from = (useLocation().state as { from?: string } | null)?.from ?? '/play'
   useEffect(() => useView.getState().show('menu'), [])
   return (
     <main className="absolute inset-0 bg-obsidian/45">
-      <Back to={from}>{from === '/play/game' ? 'Back to the game' : 'Back'}</Back>
+      <Back to={from}>{from === '/play' ? 'Back' : 'Back to the game'}</Back>
       <section aria-labelledby="settings" className="smoked arrive absolute overflow-y-auto px-6 pt-7 pb-4 text-lg wide:top-1/2 wide:left-[7.5vw] wide:max-h-[calc(100dvh-9rem)] wide:w-[min(40rem,85vw)] wide:-translate-y-1/2 wide:px-12 wide:pt-10 tall:inset-x-4 tall:top-20 tall:max-h-[calc(100dvh-6rem)] sm:tall:inset-x-16 sm:tall:px-12 short:max-h-[calc(100dvh-4rem)] short:translate-y-[calc(-50%+1.4rem)] short:pt-4">
         <h1 id="settings" className="font-title text-5xl leading-none short:text-3xl">Settings</h1>
         <Group name="Scene">

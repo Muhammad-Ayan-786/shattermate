@@ -1,8 +1,9 @@
 import { useEffect, useId, useRef, useState, type ComponentType, type ReactNode } from 'react'
 import { showTime, timeLeft } from '@/core/clock'
 import type { Kind, PlayedMove, Side } from '@/core/types'
-import { soloSide } from '@/core/seats'
+import { isComputer, soloSide } from '@/core/seats'
 import { LEVEL, nameOf, other, PIECE } from '@/core/words'
+import { useOnline } from '@/online/online'
 import { usePlay } from '@/stores/game'
 import { useSettings } from '@/stores/settings'
 import { useView, type ViewName } from '@/stores/view'
@@ -13,7 +14,7 @@ import { EffectsSlider, MusicButton, MusicSlider, TrackChoice } from './SoundCon
 const LOW = 20_000
 
 /* Everything laid over a game: who is playing, their clocks and taken pieces, the moves, and three small buttons. */
-export function Hud({ onMenu }: { onMenu: () => void }) {
+export function Hud({ onMenu, swing = true }: { onMenu: () => void; swing?: boolean }) {
   const near = useView((s) => s.side)
   return (
     <div className="pointer-events-none absolute inset-0">
@@ -21,7 +22,7 @@ export function Hud({ onMenu }: { onMenu: () => void }) {
       <Player side={near} className="tall:bottom-[calc(max(.5rem,env(safe-area-inset-bottom))+6.6rem)] wide:bottom-7 short:bottom-3" />
       <Check />
       <Moves />
-      <Controls home="seat" swing onMenu={onMenu}><TakeBack /><MovesButton /></Controls>
+      <Controls home="seat" swing={swing} onMenu={onMenu}><TakeBack /><MovesButton /></Controls>
     </div>
   )
 }
@@ -59,7 +60,7 @@ function MovesButton() {
 function TakeBack() {
   const allowed = useSettings((s) => s.takebacks), takeBack = usePlay((s) => s.takeBack)
   const { seats, moves, result } = usePlay((s) => s.state), me = soloSide(seats)
-  if (!allowed || !me) return null
+  if (!allowed || !me || !isComputer(seats[other(me)])) return null
   return <button type="button" aria-label="Take back" title="Take back" onClick={takeBack} disabled={!!result || !moves.some((m) => m.by === me)} className={`${BUTTON} disabled:text-ivory/35`}><UndoIcon /></button>
 }
 
@@ -67,6 +68,7 @@ function TakeBack() {
 function Player({ side, className }: { side: Side; className: string }) {
   const turn = usePlay((s) => s.state.turn === side && !s.state.result), timed = usePlay((s) => !!s.state.limit), over = usePlay((s) => !!s.state.result)
   const name = usePlay((s) => nameOf(s.state, side)), seat = usePlay((s) => s.state.seats[side])
+  const away = useOnline((s) => seat === 'friend' && s.room?.friend === 'away'), computer = isComputer(seat)
   return (
     <section aria-label={name} className={`smoked absolute flex items-center gap-3.5 py-2.5 pr-5 pl-3 transition-[border-color,box-shadow,opacity] duration-500 tall:inset-x-4 sm:tall:inset-x-16 wide:left-8 wide:min-w-60 short:left-4 short:min-w-44 short:gap-2.5 short:py-1.5 ${turn ? 'border-gold/80! shadow-[0_0_34px_-8px_rgb(198_161_91/.55),0_1px_0_rgb(255_255_255/.07)_inset]!' : 'opacity-80'} ${className}`}>
       <span className={`grid size-12 shrink-0 place-items-center rounded-full border transition-colors duration-500 short:size-9 ${turn ? `border-gold bg-gold/14 ${seat === 'human' ? '' : 'motion-safe:animate-[think_1.6s_ease-in-out_infinite]'}` : 'border-ivory/15 bg-obsidian/40'}`}>
@@ -75,7 +77,7 @@ function Player({ side, className }: { side: Side; className: string }) {
       <div className="min-w-0 flex-1">
         <h2 className="flex items-baseline gap-2.5 text-lg leading-none font-medium whitespace-nowrap short:text-base">
           {name}
-          <span className={`text-sm font-normal ${turn ? 'text-gold' : 'text-ivory/55'}`}>{turn ? (seat === 'human' ? 'to move' : 'is thinking') : seat !== 'human' && !over ? LEVEL[seat] : ''}</span>
+          <span className={`text-sm font-normal ${turn ? 'text-gold' : 'text-ivory/55'}`}>{away && !over ? 'reconnecting' : turn ? (computer ? 'is thinking' : 'to move') : computer && !over ? LEVEL[seat] : ''}</span>
         </h2>
         <Captured by={side} />
       </div>

@@ -9,7 +9,9 @@ if (NODE_ENV === 'production' && !SITE) {
   process.exit(1)
 }
 const sites = SITE ? SITE.split(',').map((s) => new URL(s.trim()).origin) : HERE
-const server = await startServer({ port: Number(PORT), sites, proxies: Number(PROXIES) })
+// while building, one person makes many rooms
+const limits = NODE_ENV === 'production' ? undefined : { create: 1000, codes: 1000, connections: 100 }
+const server = await startServer({ port: Number(PORT), sites, proxies: Number(PROXIES), limits })
 console.log(`Shattermate server on port ${server.port}, for ${sites.join(', ')}`)
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) process.once(signal, () => { void server.close().then(() => process.exit(0)) })

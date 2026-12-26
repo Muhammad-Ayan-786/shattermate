@@ -39,7 +39,7 @@ export function gameFrom(record: unknown): Game | null {
 }
 
 const count = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n) && n >= 0
-const seated = (s: unknown) => ['human', 'easy', 'medium', 'hard'].includes(s as string)
+const seated = (s: unknown) => ['human', 'friend', 'easy', 'medium', 'hard'].includes(s as string)
 function fits({ limit, clock, ended, seats }: GameRecord) {
   if (seats && !(seated(seats.w) && seated(seats.b) && (seats.w === 'human' || seats.b === 'human'))) return false
   if (limit === null ? clock !== null : !(count(limit.minutes) && limit.minutes > 0 && count(limit.add) && clock && count(clock.w) && count(clock.b))) return false

@@ -4,8 +4,8 @@ import { soloSide } from '@/core/seats'
 import { SIDE } from '@/core/words'
 import { usePlay } from '@/stores/game'
 
-/* The menu inside a game. The clocks stand still while it is open. */
-export function GameMenu({ open, close, rematch }: { open: boolean; close: () => void; rematch: () => void }) {
+/* The menu inside a game. The clocks stand still while it is open, except online: there nobody can stop them. */
+export function GameMenu({ open, close, rematch, online }: { open: boolean; close: () => void; rematch: () => void; online?: { from: string; leave: () => void } }) {
   const box = useRef<HTMLDialogElement>(null), go = useNavigate(), { state, resign } = usePlay(), over = !!state.result, solo = soloSide(state.seats)
   const [sure, setSure] = useState(false)
   useEffect(() => {
@@ -20,13 +20,15 @@ export function GameMenu({ open, close, rematch }: { open: boolean; close: () =>
       className="smoked m-auto w-80 p-0 text-ivory backdrop:bg-obsidian/55"
     >
       <div className="px-9 pt-7 pb-5 short:pt-3 short:pb-2">
-        <h2 id="game-menu" className="mb-4 font-title text-4xl leading-none short:mb-1 short:text-2xl">{over ? 'Game over' : 'Paused'}</h2>
+        <h2 id="game-menu" className="mb-4 font-title text-4xl leading-none short:mb-1 short:text-2xl">{over ? 'Game over' : online ? 'Menu' : 'Paused'}</h2>
         <button type="button" className={item} onClick={close}>{over ? 'Look at the board' : 'Continue'}</button>
-        {over && <button type="button" className={item} onClick={() => { close(); rematch() }}>Rematch</button>}
-        <button type="button" className={item} onClick={() => go(solo ? '/play/new/computer' : '/play/new')}>New game</button>
-        <button type="button" className={item} onClick={() => go('/settings', { state: { from: '/play/game' } })}>Settings</button>
-        {!over && <button type="button" className={item} disabled={!state.moves.length} onClick={() => { if (sure) { close(); resign() } else setSure(true) }}>{sure ? solo ? 'Yes, resign' : `Yes, ${SIDE[state.turn]} resigns` : 'Resign'}</button>}
-        <button type="button" className={item} onClick={() => go('/play')}>Main menu</button>
+        {over && <button type="button" className={item} onClick={() => { close(); rematch() }}>{online ? 'New game' : 'Rematch'}</button>}
+        {!online && <button type="button" className={item} onClick={() => go(solo ? '/play/new/computer' : '/play/new')}>New game</button>}
+        <button type="button" className={item} onClick={() => go('/settings', { state: { from: online?.from ?? '/play/game' } })}>Settings</button>
+        {!over && !online && <button type="button" className={item} disabled={!state.moves.length} onClick={() => { if (sure) { close(); resign() } else setSure(true) }}>{sure ? solo ? 'Yes, resign' : `Yes, ${SIDE[state.turn]} resigns` : 'Resign'}</button>}
+        {online && !over
+          ? <button type="button" className={item} onClick={() => { if (sure) { online.leave(); go('/play') } else setSure(true) }}>{sure ? 'Yes, leave the game' : 'Leave the game'}</button>
+          : <button type="button" className={item} onClick={() => { online?.leave(); go('/play') }}>Main menu</button>}
       </div>
     </dialog>
   )

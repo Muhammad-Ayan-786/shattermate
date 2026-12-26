@@ -69,10 +69,13 @@ export function Quiet({ className = '', ...rest }: ButtonHTMLAttributes<HTMLButt
   return <button type="button" {...rest} className={`min-h-13 rounded-xl border border-ivory/20 bg-obsidian/45 px-6 text-lg text-ivory/90 backdrop-blur-md transition-colors [text-shadow:none] hover:border-ivory/50 hover:text-ivory ${className}`} />
 }
 
-export function Back({ to, children = 'Back' }: { to: string; children?: ReactNode }) {
+export function Back({ to, children = 'Back', onClick }: { to: string; children?: ReactNode; onClick?: () => void }) {
   return (
-    <Link to={to} replace className="lifted group absolute top-[max(1rem,env(safe-area-inset-top))] left-6 z-10 inline-flex min-h-11 items-center gap-2.5 text-ivory/85 transition-colors hover:text-ivory wide:top-6 wide:left-10 short:top-1">
+    <Link to={to} replace onClick={onClick} className="lifted group absolute top-[max(1rem,env(safe-area-inset-top))] left-6 z-10 inline-flex min-h-11 items-center gap-2.5 text-ivory/85 transition-colors hover:text-ivory wide:top-6 wide:left-10 short:top-1">
       <BackIcon />{children}
     </Link>
   )
 }
+
+/* The one panel of a page before a game: at the right of the board, or below it on an upright screen. */
+export const PANEL = 'smoked arrive absolute overflow-y-auto px-6 py-7 text-lg wide:top-1/2 wide:right-10 wide:max-h-[calc(100dvh-2.5rem)] wide:w-[min(31rem,46vw)] wide:-translate-y-1/2 wide:px-9 wide:py-8 tall:inset-x-4 tall:bottom-[max(1rem,env(safe-area-inset-bottom))] sm:tall:inset-x-16 tall:max-h-[calc(100dvh-5.5rem)] short:py-4'

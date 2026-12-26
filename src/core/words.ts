@@ -1,4 +1,4 @@
-import { soloSide } from './seats'
+import { isComputer, soloSide } from './seats'
 import type { DrawReason, GameState, Kind, Level, PlayedMove, Side } from './types'
 
 export const SIDE: Record<Side, string> = { w: 'White', b: 'Black' }
@@ -17,9 +17,9 @@ export const other = (side: Side): Side => (side === 'w' ? 'b' : 'w')
 
 export const LEVEL: Record<Level, string> = { easy: 'Easy', medium: 'Medium', hard: 'Hard' }
 
-/* What a side is called: by its colour, or "You" and "Computer". */
-export const nameOf = ({ seats }: Pick<GameState, 'seats'>, side: Side) => (soloSide(seats) === null ? SIDE[side] : seats[side] === 'human' ? 'You' : 'Computer')
-const inSentence = (s: GameState, side: Side) => { const name = nameOf(s, side); return name === 'Computer' ? 'The computer' : name }
+/* What a side is called: by its colour, or "You" and "Computer" or "Friend". */
+export const nameOf = ({ seats }: Pick<GameState, 'seats'>, side: Side) => (soloSide(seats) === null ? SIDE[side] : seats[side] === 'human' ? 'You' : seats[side] === 'friend' ? 'Friend' : 'Computer')
+const inSentence = (s: GameState, side: Side) => { const name = nameOf(s, side); return name === 'Computer' ? 'The computer' : name === 'Friend' ? 'Your friend' : name }
 const wins = (s: GameState, side: Side) => (nameOf(s, side) === 'You' ? 'You win' : `${inSentence(s, side)} wins`)
 
 /* The end of a game as a title and one line beneath it. */
@@ -37,7 +37,7 @@ export function describeEnd(s: GameState): [string, string] {
 export function describeGame(s: GameState): [string, string] {
   const me = soloSide(s.seats), { result } = s, level = me && s.seats[other(me)]
   const how = !result ? 'Unfinished' : result.kind === 'draw' ? 'Draw' : `${me ? (result.winner === me ? 'You won' : 'You lost') : `${SIDE[result.winner]} won`}${{ checkmate: ' by checkmate', time: ' on time', resigned: ' by resignation' }[result.kind]}`
-  return [me && level && level !== 'human' ? `Computer, ${LEVEL[level]}` : 'Two Players', how]
+  return [level === 'friend' ? 'Friend, online' : level && isComputer(level) ? `Computer, ${LEVEL[level]}` : 'Two Players', how]
 }
 
 export function describe(s: GameState): string {

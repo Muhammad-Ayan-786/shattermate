@@ -9,5 +9,8 @@ export default defineConfig({
     baseURL: 'http://localhost:5184', channel: 'chrome', viewport: { width: 1280, height: 800 },
     launchOptions: { args: ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--mute-audio'] },
   },
-  webServer: { command: 'npx vite preview --port 5184 --strictPort', url: 'http://localhost:5184', reuseExistingServer: false },
+  webServer: [
+    { command: 'npx vite preview --port 5184 --strictPort', url: 'http://localhost:5184', reuseExistingServer: false },
+    { command: 'npx tsx server/index.ts', url: 'http://localhost:3001/health', reuseExistingServer: true },      // or the one that npm run server started
+  ],
 })

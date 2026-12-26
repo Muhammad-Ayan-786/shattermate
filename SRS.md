@@ -68,6 +68,7 @@ Where your plan, the Stitch designs, the pictures and the prototype disagree, th
 | `/` | Landing: a film in six scenes, with Play now | 01, 02 |
 | `/play` | Main menu: the floating board itself, camera drifting | 03, 08 |
 | `/play/new`, `/play/new/computer` | Setup: clock and theme; against the computer also difficulty and side | 04 |
+| `/online`, `/online/:code` | Play Online: a new game or a code; then the invitation, the waiting room and the game at one address | none, follows 04 and 05 |
 | `/play/game` | The game, HUD and game over | 05, 06, 09 |
 | `/puzzle` | Daily puzzle | none, follows 05 |
 | `/history`, `/history/:id` | Saved games, resume, replay, analysis | none, follows 03 and 05 |
@@ -264,7 +265,7 @@ What version 1 does stays as it is. Online play is added beside it.
 | What happened | What the player reads |
 |---|---|
 | The server is waking up | "Connecting" at once; after four seconds also that the first visit can take a moment |
-| Own connection lost | "Reconnecting", with the board still there but not playable |
+| Own connection lost | "Reconnecting", with the board still there but not playable. A move made just as the line broke is sent again |
 | Room gone, or wrong code | "This game is no longer here" |
 | Third visitor | "This game already has two players" |
 | Same game opened in a second window | The newest window plays; the older one says so |
@@ -297,7 +298,9 @@ The server decides. It keeps one `Game` from `src/core` for each room, the same 
 - The time a message spends travelling counts for the player who is moving. With Blitz and longer this is small; there is no correction for it.
 - Online is a third thing that can borrow the board (`mode: 'online'`), like puzzles and replays. A game against the computer or on one screen waits underneath, untouched.
 - A new kind of seat, `friend`, joins `human` and the computer's levels.
-- The network part of the page (13 KB packed) loads only when Play Online is opened, so the landing page does not get slower.
+- The network part of the page (13 KB packed) loads only when a game is created or joined. The rest of online play adds about 5 KB packed to the first load.
+- The page tries again every few seconds by itself. Measured on this computer on 26 December 2026: back 0.1 to 1.4 seconds after a broken line is whole again, and within 3.2 seconds after one that had gone silent, as when a phone finds its signal. A silent line is noticed after at most 18 seconds.
+- The published page is told the server's address when it is built (`VITE_SERVER`). Without it, it looks on the computer it came from, port 3001.
 
 **Messages**, all defined once in `src/core/online.ts` and used by both sides:
 
@@ -317,8 +320,8 @@ server/            its own package.json, so the game never carries server packag
   rooms.ts         rooms, seats, timers. No network code, so tests can run it with a pretend clock
   messages.ts      zod checks for everything that arrives
 src/core/online.ts   the messages, shared. Plain TypeScript, like the rest of core
-src/online/          the connection in the browser
-src/pages/           Play Online, joining, waiting room
+src/online/          the connection in the browser, and the keys to this player's seats
+src/pages/Room.tsx   joining, the waiting room and the game, all at /online/CODE
 tests/server/        rooms, then whole games over a real connection
 ```
 

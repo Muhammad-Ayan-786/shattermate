@@ -5,13 +5,14 @@ import { Opening } from '@/app/Opening'
 import { hasWebGL2 } from '@/app/webgl'
 import { startSound } from '@/audio/sound'
 import { startAutosave } from '@/storage/autosave'
+import { useOnline } from '@/online/online'
 import { useView } from '@/stores/view'
 
 const Scene = lazy(() => import('@/scene/Scene'))
 
 /* One 3D scene stays behind every page, so going from page to page is a camera move and not a reload. */
 export function Stage() {
-  const [able] = useState(hasWebGL2), [failed, setFailed] = useState(false), fail = useCallback(() => setFailed(true), []), ready = useView((s) => s.ready), veiled = useView((s) => s.veiled), opening = useView((s) => s.opening !== null), { pathname } = useLocation(), playing = pathname === '/play/game' || pathname === '/puzzle' || pathname.startsWith('/history/')
+  const [able] = useState(hasWebGL2), [failed, setFailed] = useState(false), fail = useCallback(() => setFailed(true), []), ready = useView((s) => s.ready), veiled = useView((s) => s.veiled), opening = useView((s) => s.opening !== null), { pathname } = useLocation(), met = useOnline((s) => !!s.game), playing = pathname === '/play/game' || (met && pathname.startsWith('/online/')) || pathname === '/puzzle' || pathname.startsWith('/history/')
   useEffect(startSound, [])
   useEffect(startAutosave, [])
   const problem = !able ? 'This browser cannot show 3D graphics. Please update it, or turn on hardware acceleration in its settings.'

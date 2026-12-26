@@ -9,13 +9,14 @@ import { useView } from './view'
 /* What was under the pointer: every piece along the line of sight, nearest first, and the stone behind them. */
 export type Touch = { pieces: Square[]; stone: Square | null }
 
-/* game: the player's own game. The other two only borrow the board, and give it back. */
-export type Mode = 'game' | 'puzzle' | 'replay'
+/* game: the player's own game. The others only borrow the board, and give it back. */
+export type Mode = 'game' | 'puzzle' | 'replay' | 'online'
 export type Hint = { from: Square; to?: Square }
 
 type Play = {
   mode: Mode
   state: GameState
+  held: boolean                       // nothing can be moved: the connection to the friend is lost
   hint: Hint | null                   // a move pointed out on the board
   chosen: Square | null
   options: Option[]
@@ -23,7 +24,9 @@ type Play = {
   promoting: { from: Square; to: Square } | null
   spoken: string                      // read aloud by screen readers
   start: (fen?: string, limit?: Limit | null, seats?: Seats) => void
-  open: (game: Game, mode: 'game' | 'puzzle') => void          // puts another game on the board
+  open: (game: Game, mode: 'game' | 'puzzle' | 'online') => void          // puts another game on the board
+  refresh: () => void                                          // the server changed the game: its clocks, or its end
+  hold: (held: boolean) => void
   show: (state: GameState) => void                             // shows a position of a replay
   leave: () => void                                            // back to the player's own game
   point: (hint: Hint | null) => void
@@ -44,10 +47,14 @@ export const unfinished = ({ moves, result }: GameState) => moves.length > 0 && 
 
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 10)
 let game = loadGame() ?? new Game(newId())
-let own = game               // the player's own game, while a puzzle or a replay has the board
+let own = game               // the player's own game, while something else has the board
+
+/* Online, every move the player makes here also goes to the server. */
+let post: ((message: MoveMessage) => void) | null = null
+export const postMoves = (to: typeof post) => { post = to }
 
 export const usePlay = create<Play>((set, get) => {
-  const mine = (square: Square | null) => !!square && game.pieceAt(square)?.side === game.state.turn && game.state.seats[game.state.turn] === 'human'
+  const mine = (square: Square | null) => !!square && !get().held && game.pieceAt(square)?.side === game.state.turn && game.state.seats[game.state.turn] === 'human'
   const legal = (square: Square | null) => !!square && get().options.some((o) => o.to === square)
   const choose = (square: Square | null) => set({ chosen: square, options: square ? game.optionsFrom(square) : [] })
 
@@ -56,7 +63,7 @@ export const usePlay = create<Play>((set, get) => {
      at the start, a tap on the king's crown picks up the pawn seen behind it. */
   function meaning({ pieces, stone }: Touch): { go: Square } | { choose: Square } | null {
     const { chosen, promoting } = get()
-    if (promoting || get().mode === 'replay' || game.state.result || game.state.seats[game.state.turn] !== 'human') return null
+    if (promoting || get().held || get().mode === 'replay' || game.state.result || game.state.seats[game.state.turn] !== 'human') return null
     for (const square of stone ? [...pieces, stone] : pieces) {
       if (legal(square)) return { go: square }
       if (movable(square)) return { choose: square }
@@ -80,7 +87,7 @@ export const usePlay = create<Play>((set, get) => {
   const clean = { chosen: null, options: [], cursor: null, promoting: null, hint: null }
 
   return {
-    mode: 'game', hint: null, state: game.state, chosen: null, options: [], cursor: null, promoting: null, spoken: '',
+    mode: 'game', held: false, hint: null, state: game.state, chosen: null, options: [], cursor: null, promoting: null, spoken: '',
 
     start(fen, limit = null, seats) {
       game = own = new Game(newId(), fen, limit, seats)
@@ -98,8 +105,14 @@ export const usePlay = create<Play>((set, get) => {
     leave() {
       if (get().mode === 'game') return
       game = own
-      set({ ...clean, mode: 'game', state: game.state, spoken: '' })
+      set({ ...clean, mode: 'game', held: false, state: game.state, spoken: '' })
     },
+    refresh() {
+      if (game.state === get().state) return
+      if (game.state.result && !get().state.result) over()
+      else set({ state: game.state })
+    },
+    hold(held) { if (held !== get().held) set({ held, ...(held && { chosen: null, options: [], promoting: null }) }) },
     point: (hint) => set({ hint }),
     submit(message) {
       const answer = game.play(message)
@@ -110,6 +123,7 @@ export const usePlay = create<Play>((set, get) => {
       }
       const { state } = answer
       set({ state, chosen: null, options: [], promoting: null, hint: null, spoken: `${describeMove(state.moves.at(-1)!)}. ${describe(state)}` })
+      if (get().mode === 'online' && state.seats[message.by] === 'human') post?.(message)
       return true
     },
     run(ticking) {

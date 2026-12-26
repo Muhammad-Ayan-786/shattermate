@@ -30,7 +30,8 @@ export type PlayedMove = {
 }
 
 export type Level = 'easy' | 'medium' | 'hard'
-export type Seats = Record<Side, 'human' | Level>       // who plays each side
+export type Seat = 'human' | 'friend' | Level              // friend: somebody at another screen
+export type Seats = Record<Side, Seat>                    // who plays each side
 
 export type Limit = { minutes: number; add: number }      // add: seconds gained with every move
 export type Clock = Record<Side, number>                  // milliseconds left

@@ -1,19 +1,22 @@
 import { useLayoutEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { BRAND } from '@/core/brand'
+import { showCode } from '@/core/online'
+import { useOnline } from '@/online/online'
 import { unfinished, usePlay } from '@/stores/game'
 import { takeOpening } from '@/stores/opening'
 import { useView } from '@/stores/view'
 import { Logo } from '@/ui/Logo'
 
 const ITEMS: { text: string; to: string }[] = [
-  { text: 'Play Computer', to: '/play/new/computer' }, { text: 'Two Players', to: '/play/new' }, { text: 'Daily Puzzle', to: '/puzzle' }, { text: 'History', to: '/history' }, { text: 'Settings', to: '/settings' },
+  { text: 'Play Computer', to: '/play/new/computer' }, { text: 'Two Players', to: '/play/new' }, { text: 'Play Online', to: '/online' }, { text: 'Daily Puzzle', to: '/puzzle' }, { text: 'History', to: '/history' }, { text: 'Settings', to: '/settings' },
 ]
 
 /* The main menu is the floating board itself, with a few words beside it. */
 export function Menu() {
   const going = usePlay((s) => unfinished(s.state))
-  const items = going ? [{ text: 'Continue', to: '/play/game' }, ...ITEMS] : ITEMS
+  const online = useOnline((s) => (s.room && !s.trouble && !s.game?.state.result ? s.code : null))
+  const items = [...(online ? [{ text: 'Back to Your Friend', to: `/online/${showCode(online)}` }] : []), ...(going ? [{ text: 'Continue', to: '/play/game' }] : []), ...ITEMS]
   const [over, setOver] = useState<string | null>(null), marked = over ?? items[0].text
   const hidden = useView((s) => s.opening !== null && s.opening !== 'after')
   useLayoutEffect(() => {

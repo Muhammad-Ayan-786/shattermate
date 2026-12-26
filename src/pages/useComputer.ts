@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { timeLeft } from '@/core/clock'
+import { isComputer } from '@/core/seats'
 import { requestMove } from '@/seats/computer'
 import { usePlay } from '@/stores/game'
 import { useView } from '@/stores/view'
@@ -13,7 +14,7 @@ export function useComputer(held: boolean): (() => void) | null {
   const { id, moves, turn, result, seats } = usePlay((s) => s.state), own = usePlay((s) => s.mode === 'game'), seat = seats[turn], ready = useView((s) => s.ready)
   const [failed, setFailed] = useState(false), [tries, setTries] = useState(0)
   useEffect(() => {
-    if (seat === 'human' || result || held || !ready || !own) return
+    if (!isComputer(seat) || result || held || !ready || !own) return
     const { state } = usePlay.getState(), stop = new AbortController(), hurry = timeLeft(state, turn, Date.now()) < HURRY
     setFailed(false)
     Promise.all([requestMove(state, seat, stop.signal), hurry || shown(moves.length, 380 + Math.random() * 450, stop.signal)]).then(
