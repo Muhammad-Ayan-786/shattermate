@@ -84,3 +84,8 @@ Cinematic 3D chess for the browser. Requirements, folders, versions and phases a
 - [x] Phase 9: phones, quality, tests, speed, approved 25 December 2026. Not published: only when the user says so
 - [x] Phase 10: opening, two kings clash, approved 25 December 2026
 - [x] Phase 11: new look, name (Shattermate), logo and landing page, approved 25 December 2026
+- [x] Plan for version 2, online play with a friend (`SRS.md`, section 10), approved 26 December 2026
+- [ ] Phase 12: online server, rooms, server-checked moves
+- [ ] Phase 13: invite, waiting room, live play
+- [ ] Phase 14: clocks, reconnecting, resign, draw, rematch, reactions, History
+- [ ] Phase 15: two browsers and a real phone, then publishing. The user chooses the host

@@ -1,8 +1,9 @@
 # Shattermate: requirements and design
 
-The project began as Skygambit; the folder and the saves on players' devices keep that name. The new name waits for the user's approval.
+The project began as Skygambit; the folder and the saves on players' devices keep that name. The name was approved on 25 December 2026.
 
-Version 1. A cinematic 3D chess game for the browser, with no backend.
+Version 1, finished 25 December 2026: a cinematic 3D chess game for the browser, with no backend.
+Version 2, planned in section 10 and approved on 26 December 2026: online play with a friend through a link.
 Working rules and progress live in `CLAUDE.md`. Credits and licences live in `CREDITS.md`.
 
 ## 1. Where the project stands
@@ -229,9 +230,127 @@ Each phase ends with how to run it, what to look at, and a stop until you approv
 | 9 | Phones, quality, tests, speed, release | Targets measured; tests pass; Stockfish's licence duties explained; deployed free on Cloudflare Pages, only after you say so |
 | 10 | Opening: the glass king slides in from one side and the obsidian king from the other, both in full 3D. They clash in the middle, a big blast, and the game opens out of it. Replaces the plain loading screen | You approve it. It can be skipped, and is calm when the system asks for less motion |
 | 11 | New look: name, logo, tab icon, landing page, clouds, sun and Moon, taken pieces, camera limits, all panels and controls, move list on or off | You approve it, the name included |
+| 12 | Online: the server, rooms and server-checked moves, with tests. Nothing new to see in the game yet | Tests play whole games through the server; every wrong, repeated, oversized or foreign message is refused; a third visitor is refused |
+| 13 | Online: invite, waiting room and live play | You play a game between two browsers on this computer, each from their own side |
+| 14 | Online: clocks, reconnecting, resign, draw, rematch, reactions, History | You refresh in the middle of a game and nothing is lost; closing one browser ends the game after a minute; a rematch swaps the colours |
+| 15 | Online: two browsers and a real phone, then publishing | You have played on your phone. You choose the host from the free ones, with their limits explained. Online only after you say so |
 
 ## 9. Publishing
 Cloudflare Pages, free plan, only when the user says so. Checked against its documentation on 25 December 2026: files up to 25 MB (the largest here is 10 MB) and 20,000 files (here about 45). Addresses such as `/play` work without any setting because there is no `404.html`. `public/_headers` lets browsers keep the fingerprinted files. A project made by uploading a folder cannot be joined to Git later.
 
-## 10. Not in version 1
-Online play, accounts, a backend, rankings, chat, chess variants.
+## 10. Online play (version 2)
+
+Two friends play each other over the internet. One makes a game and sends the link; the other opens it. No accounts, no names, no database.
+What version 1 does stays as it is. Online play is added beside it.
+
+### 10.1 What the players see
+
+**Making a game.** "Play Online" on the main menu opens the same panel as the other games: clock (Untimed, Blitz, Rapid, Custom), colour (White, Black, Either) and theme. The theme is each player's own and is not sent.
+
+**Waiting room.** The floating board with a small panel: the link, a Copy button, a Share button where the device has one, and the code. The game begins by itself when the friend joins. The person waiting may switch to another app to send the link: the room stays open for 30 minutes.
+
+**Joining.** The link shows the clock and the colour, and a Join button. Opening the link does not take the seat, so a chat app that looks at the link cannot take it either. A code can also be typed under Play Online. If the person who made the game opens their own link, they return to their own seat.
+
+**Playing.** Each player sees the board from their own side and the camera never swings. The plates say "You" and "Friend", with "to move", "reconnecting" and the seconds left. The clocks begin with White's first move, as in the other games, and **do not stop** when a menu is open or the page is hidden.
+
+**In the game menu:** offer a draw, resign, reactions on or off, settings, leave. No takebacks online.
+- A draw offer shows as a small panel with Accept and Decline. It lapses when the other player moves. One offer for each move made.
+- Six reactions, words only, shown beside the plate for three seconds: "Good luck", "Good move", "Oops", "Thinking", "Thank you", "Good game". One every three seconds at most.
+
+**The end.** The same ending as now, with two new ones: "Draw, agreed" and "Your friend left". Rematch asks the friend; when both want it, a new game begins in the same room with the colours swapped.
+
+**When something is wrong,** in plain words with one button:
+
+| What happened | What the player reads |
+|---|---|
+| The server is waking up | "Connecting" at once; after four seconds also that the first visit can take a moment |
+| Own connection lost | "Reconnecting", with the board still there but not playable |
+| Room gone, or wrong code | "This game is no longer here" |
+| Third visitor | "This game already has two players" |
+| Same game opened in a second window | The newest window plays; the older one says so |
+| The page is older than the server | "Please refresh the page" |
+
+### 10.2 The rules of a room
+
+| | |
+|---|---|
+| Room code | 12 characters from 32 that cannot be mistaken for each other, shown as `K7QM-4XRD-9TNB`. That is 60 random bits, so guessing is hopeless |
+| Seat key | A second random secret, 128 bits, kept only in that player's browser. It proves whose seat it is after a refresh. The code alone never gives back a seat |
+| Players | Two. No spectators |
+| Away for 60 seconds | The player loses, if the friend is still there. Their clock keeps running meanwhile. It can take up to 20 seconds more before a silent connection is noticed |
+| Away before both have moved once | The game is called off. Nobody loses |
+| Both away for 5 minutes | The room is removed, without a winner |
+| Nobody joins for 30 minutes | The room is removed |
+| Untimed, no move for 2 hours | The room is removed, without a winner |
+| Game over | The room stays 10 minutes for a rematch |
+
+### 10.3 How it works
+
+The server decides. It keeps one `Game` from `src/core` for each room, the same code that runs in the browser. Tried on 26 December 2026: it runs on Node unchanged.
+
+1. A player's move shows at once on their own board and goes to the server.
+2. The server checks who sent it, whose turn it is, the move number and the rules. It writes its **own** time on the message, never the player's, and takes the time from the clock.
+3. If the move is good, the server sends it to the friend and confirms it to the sender, with both clocks. If not, the sender gets the true position back and the board returns to it.
+4. After any interruption the player gets the whole game again: all moves, clocks, offers. Socket.IO's documentation says its own recovery is not always successful, so the game does not rely on it.
+
+- Clocks travel as "milliseconds left", so it does not matter if a player's device shows the wrong time.
+- The time a message spends travelling counts for the player who is moving. With Blitz and longer this is small; there is no correction for it.
+- Online is a third thing that can borrow the board (`mode: 'online'`), like puzzles and replays. A game against the computer or on one screen waits underneath, untouched.
+- A new kind of seat, `friend`, joins `human` and the computer's levels.
+- The network part of the page (13 KB packed) loads only when Play Online is opened, so the landing page does not get slower.
+
+**Messages**, all defined once in `src/core/online.ts` and used by both sides:
+
+| From the player | From the server |
+|---|---|
+| create, look (clock and colour of a room), join, return | room (everything, after joining or returning) |
+| move, resign | move, end |
+| offer draw, answer draw, rematch, reaction | draw offered or gone, rematch wanted, reaction |
+| leave | friend here or away |
+
+**Folders**
+```
+server/            its own package.json, so the game never carries server packages
+  index.ts         Express (a health page), Socket.IO, limits, shutting down
+  rooms.ts         rooms, seats, timers. No network code, so tests can run it with a pretend clock
+  messages.ts      zod checks for everything that arrives
+src/core/online.ts   the messages, shared. Plain TypeScript, like the rest of core
+src/online/          the connection in the browser
+src/pages/           Play Online, joining, waiting room
+tests/server/        rooms, then whole games over a real connection
+```
+
+### 10.4 Safety
+- Every message is checked for shape and size before anything reads it. More than 4 KB closes the connection. Unknown fields are refused.
+- Only my site may connect. Browsers do not apply CORS to WebSocket connections, so the server also checks the address itself on every connection. This stops other websites, not a program that lies about where it comes from; the limits below are for that.
+- Limits for each internet address: 10 new rooms in 10 minutes, 30 tries at a code in 10 minutes, 10 connections at once. For each connection: 20 messages in 10 seconds. For the whole server: 500 rooms.
+- Nothing about a player is stored. Internet addresses are held in memory for the limits only and are not written to the log.
+- A friend could use a chess engine elsewhere. Nothing here can notice that.
+
+### 10.5 What this cannot do
+- **Rooms live in memory.** If the server restarts, or a free host puts it to sleep, games in progress end. The moves played so far are then kept in both players' History as "Stopped early", to look at but not to continue.
+- Finished online games go to each player's own History on their own device, with replay and analysis like the others.
+
+### 10.6 New packages
+
+Checked in the npm registry on 26 December 2026. A trial install found no known weaknesses.
+
+| Purpose | Package | Version | Licence |
+|---|---|---|---|
+| Server | express | 5.3.0 | MIT |
+| Live connection | socket.io, socket.io-client | 4.8.4 | MIT |
+| Checking messages | zod | 4.6.7 | MIT |
+| Running TypeScript on the server | tsx | 4.23.16 | MIT |
+| Types, not shipped | @types/node, @types/express | 24.19.5 (to match Node here), 5.0.6 | MIT |
+
+chess.js stays at 1.4.0 on both sides. No fonts, sounds, pictures or models are needed.
+
+### 10.7 Tests
+- **Rooms, with a pretend clock:** every row of 10.2, clocks, both players away, draw and rematch in every order.
+- **Over a real connection:** whole games, two moves at once, moves out of turn, repeated and malformed messages, a third visitor, a foreign website, too many messages, returning in the middle of a game.
+- **In Chrome:** two separate windows play a game, refresh, lose the connection, resign, agree a draw and play a rematch.
+- **By hand:** a real phone on the same Wi-Fi, then over the internet.
+- Everything that tests version 1 must still pass after each phase.
+
+## 11. Not planned
+Accounts, rankings, strangers playing each other, spectators, free-text chat, chess variants.
