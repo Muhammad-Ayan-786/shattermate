@@ -106,4 +106,4 @@ Cinematic 3D chess for the browser. Requirements, folders, versions and phases a
 - [x] Phase 12: online server, rooms, server-checked moves, approved 26 December 2026
 - [x] Phase 13: invite, waiting room, live play, approved 26 December 2026
 - [x] Phase 14: leaving, reconnecting, resign, draw, rematch, reactions, History, approved 26 December 2026
-- [ ] Phase 15: two browsers and a real phone (done: the user's phone and tablet run well, 26 December 2026), the code on GitHub without the user's email (commits use GitHub's private address), then publishing: the game on Vercel, the server on a host the user confirms (`SRS.md`, 10.7)
+- [ ] Phase 15: two browsers and a real phone (done: the user's phone and tablet run well, 26 December 2026), the code on GitHub, `Muhammad-Ayan-786/shattermate`, without the user's email (done; commits use GitHub's private address, set in this folder's git settings), then publishing: the game on Vercel, the server on a host the user confirms (`SRS.md`, 10.7)
