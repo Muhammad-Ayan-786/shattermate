@@ -258,6 +258,7 @@ export class PieceSet {
 
   private make(kind: Kind, white: boolean, square: Square): Piece {
     const mesh = new THREE.Mesh(this.shapes[NAMES[kind]], undefined)
+    mesh.userData.full = mesh.geometry; mesh.userData.light = this.shapes[`${NAMES[kind]}_light`]
     wear(mesh, (white ? this.glass : this.obsidian).plain)
     mesh.name = `${white ? 'white' : 'black'} ${NAMES[kind]}`
     mesh.castShadow = !white

@@ -165,3 +165,20 @@ test.describe('on a phone', () => {
     expect(errors).toEqual([])
   })
 })
+
+test('the game can be installed, and Settings offers it', async ({ page, browser }) => {
+  const answer = await page.request.get('/manifest.webmanifest'), app = await answer.json()
+  expect(answer.ok()).toBe(true)
+  for (const { src, sizes } of app.icons) {
+    const picture = await (await page.request.get(src)).body()
+    expect(`${picture.readUInt32BE(16)}x${picture.readUInt32BE(20)}`, src).toBe(sizes)                // a PNG says its size at the start
+  }
+  await page.goto('/settings?quality=low'); await loaded(page)
+  const button = page.getByRole('button', { name: 'Install', exact: true })
+  await expect(button).toHaveCount(0)
+  await page.evaluate(() => { dispatchEvent(Object.assign(new Event('beforeinstallprompt'), { prompt: async () => { document.title = 'asked' } })) })
+  await button.click(); await expect(page).toHaveTitle('asked'); await expect(button).toHaveCount(0)
+  const phone = await browser.newContext({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 Safari/604.1', viewport: { width: 390, height: 844 } }), there = await phone.newPage()
+  await there.goto('/settings?quality=low'); await expect(there.getByText('Add to Home Screen')).toBeAttached()
+  await phone.close()
+})

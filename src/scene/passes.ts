@@ -19,6 +19,10 @@ export class Passes {
   private half = new THREE.Matrix4().set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1)
   private kept = new Map<THREE.Object3D, boolean>()
   private clear = new THREE.Color()
+  private seen = new THREE.Matrix4()          // where the camera was, for the pictures there are now
+  private now = new THREE.Matrix4()
+  private rest = 0            // frames in which nothing moved
+  private quality: Quality | null = null
   private crumb = new THREE.Mesh(new THREE.PlaneGeometry(), new THREE.MeshDepthMaterial({ side: THREE.BackSide }))     // same program as three.js's own shadows ...
   private gloom = new THREE.Scene().add(Object.assign(new THREE.AmbientLight(), { castShadow: true }))          // ... which are drawn with shadows on, but before any lamp is counted
 
@@ -28,6 +32,8 @@ export class Passes {
   }
 
   resize(w: number, h: number, q: Quality) {
+    if (this.quality !== q || this.glass.screen.value.x !== w || this.glass.screen.value.y !== h) this.rest = 0
+    this.quality = q
     this.clouds?.resize(w * q.clouds, h * q.clouds)
     this.mirror.resize(w * q.mirror, h * q.mirror)
     this.behind.setSize(Math.round(w * q.behind), Math.round(h * q.behind))
@@ -40,6 +46,7 @@ export class Passes {
   prepare(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, { effects }: Quality) {
     const { white, black } = this, before = gl.getRenderTarget()
     if (!white || !black) return
+    this.rest = 0
     this.clouds?.prepare(gl)
     gl.setRenderTarget(this.mirror.target)
     dress(white, this.mirrorWhite); dress(black, this.mirrorBlack)
@@ -60,24 +67,37 @@ export class Passes {
     camera.updateMatrixWorld()
     this.clouds?.render(gl, camera, time)
 
+    // Reflections and the inside of the glass only change when the camera or a piece moves. The rest behind the glass drifts slowly.
+    // A piece that moves asks for new shadows; flying chunks do not, but they are no pieces.
+    this.now.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+    const same = this.now.equals(this.seen) && !gl.shadowMap.needsUpdate && whole(white) && whole(black)
+    this.seen.copy(this.now); this.rest = same ? this.rest + 1 : 0
+    const slim = this.quality!.slim, still = !this.quality!.whole && this.rest > 2
+    if (still && this.rest % 3) { shape(white, slim); shape(black, slim); return }
+
     const before = gl.getRenderTarget(), alpha = gl.getClearAlpha()
     gl.getClearColor(this.clear)
     gl.setClearColor(0x000000, 0)
 
-    // 1. the pieces upside down
-    this.only(scene, white, black)
-    dress(white, this.mirrorWhite); dress(black, this.mirrorBlack)
-    this.draw(gl, this.mirror.target, scene, this.mirror.aim(camera))
-    undress(white); undress(black)
+    if (!still) {
+      // 1. the pieces upside down, as light twins: the stone is not polished well enough to tell
+      this.only(scene, white, black)
+      shape(white, true); shape(black, true)
+      dress(white, this.mirrorWhite); dress(black, this.mirrorBlack)
+      this.draw(gl, this.mirror.target, scene, this.mirror.aim(camera))
+      undress(white); undress(black)
 
-    // 2. the far wall of every glass piece
-    black.visible = false
-    dress(white, this.wall)
-    this.draw(gl, this.walls, scene, camera)
-    undress(white)
-    this.restore()
+      // 2. the far wall of every glass piece
+      black.visible = false
+      shape(white, slim)
+      dress(white, this.wall)
+      this.draw(gl, this.walls, scene, camera)
+      undress(white)
+      this.restore()
+    }
 
     // 3. everything except the glass
+    shape(white, slim); shape(black, slim)
     white.visible = false
     this.draw(gl, this.behind, scene, camera)
     white.visible = true
@@ -110,6 +130,10 @@ export class Passes {
 /* What a mesh looks like in the main picture. The passes dress it differently for a moment, then put this back. */
 export function wear(mesh: THREE.Mesh, material: THREE.Material) { mesh.material = mesh.userData.look = material }
 
+const whole = (group: THREE.Group) => { for (const o of group.children) if (!o.userData.piece) return false; return true }
+function shape(group: THREE.Group, light: boolean) {
+  for (const o of group.children) { const { light: few, full } = o.userData; if (full) (o as THREE.Mesh).geometry = light ? few : full }
+}
 function undress(group: THREE.Group) {
   for (const o of group.children) (o as THREE.Mesh).material = o.userData.look
 }

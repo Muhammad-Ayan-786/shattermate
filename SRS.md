@@ -50,7 +50,7 @@ Where your plan, the Stitch designs, the pictures and the prototype disagree, th
 - Full rules: castling, en passant, promotion, check, checkmate, stalemate, too few pieces, threefold repetition, fifty moves. The game declares every draw itself.
 - Extra endings: resignation, and running out of time. Time out is a draw if the opponent cannot possibly mate.
 - Tap to select, tap to move. Drag orbits, pinch or wheel zooms, "Reset view" returns to the seat. The keyboard can play a whole game. Phones work in portrait and landscape.
-- Seats: each player sees the board from their own side. In two-player games the camera glides in an arc after each move, with an optional short dim. Against the computer it stays with the human.
+- Seats: each player sees the board from their own side. Everybody may turn the board all the way round. In two-player games the camera glides in an arc after each move to the next player's own front view, wherever the last one was looking from, with an optional short dim. Against the computer and online it stays where the player puts it.
 - Clocks: Untimed, Blitz 5+0, Rapid 10+0, Custom (1 to 180 minutes, 0 to 60 seconds added per move).
 - Computer: Easy, Medium, Hard, with clearly different strength. A beginner can beat Easy.
 
@@ -169,15 +169,17 @@ Latest stable versions and their stated requirements, checked in the npm registr
 
 Targets: 60 fps on a normal laptop, at least 30 fps on a mid-range phone.
 
-| | Low | Medium | High |
-|---|---|---|---|
-| Pixel ratio, at most | 1 | 1.25 | 2 |
-| Glass | Real refraction, third size | Real refraction, half size | Full size, with a slight colour split |
-| Clouds | A fifth of full size | A quarter | Two fifths |
-| Board reflection | Quarter size | Third size | Two-thirds size |
-| Post-processing | None | None | Bloom, depth of field in the close view |
+| | Light (phones, by itself) | Low | Medium | High |
+|---|---|---|---|---|
+| Pixel ratio, at most | 0.75 | 1 | 1.25 | 2 |
+| Pieces | A fifth of the triangles | A fifth | Full | Full |
+| Glass | Real refraction, under a third | Real refraction, third size | Real refraction, half size | Full size, with a slight colour split |
+| Clouds | A sixth of full size | A fifth of full size | A quarter | Two fifths |
+| Board reflection | Under a quarter | Quarter size | Third size | Two-thirds size |
+| Post-processing | None | None | None | Bloom, depth of field in the close view |
 
-- Auto is the default. It watches the frame rate once a second: three slow seconds (under 45, or 28 on a phone) and it goes down a level at once. Phones start on Low and go up to Medium when that runs smoothly. High is chosen only when the graphics card has plenty to spare, and starts at the next visit because it needs a new canvas. The player can always override it.
+- Auto is the default. It watches the frame rate once a second: three slow seconds (under 45, or 28 on a phone) and it goes down a level at once. Tablets start on Low and go up to Medium when that runs smoothly. Phones start on Light, go up to Low when that is smooth, and come back as soon as it falls under 50; they go no higher by themselves. High is chosen only when the graphics card has plenty to spare, and starts at the next visit because it needs a new canvas. The player can always override it.
+- Changed on 26 December 2026, after the user's phone lagged and the tablet did not: a frame at phone size took 1,319,000 triangles at every level. On a phone it now takes 317,000 while the camera turns and 142,000 at rest (Medium: 985,000 and 531,000).
 - A small screen is drawn at up to twice its size on Medium, as phones have finer screens and fewer points in all.
 - All drawing programs are given to the graphics driver at once and it prepares them side by side while the page stays free. Shapes are packed with meshopt: 3.2 MB became 1.4 MB.
 - Geometry and materials are shared, shards are instanced and reused, and drawing pauses when the tab is hidden.
@@ -365,7 +367,38 @@ Checked in the npm registry on 26 December 2026. A trial install found no known 
 
 chess.js stays at 1.4.0 on both sides. No fonts, sounds, pictures or models are needed.
 
-### 10.7 Tests
+### 10.7 Where it can live for free
+
+Read on the hosts' own pages on 26 December 2026. Such offers change: check again before publishing.
+
+**The game itself** (30 MB of files): Cloudflare Pages. Visits to files are free and without a limit, 25 MB for one file at most, uploaded straight from this computer, and every address leads to the game, which `/online/CODE` needs. The address is `NAME.pages.dev`.
+
+**The online server** needs a computer that keeps running and holds connections open:
+
+| | Railway, Free | Render, Free |
+|---|---|---|
+| Payment card | Not needed | Its pages do not say. None is mentioned |
+| How the code gets there | Straight from this computer | From a Git website such as GitHub; private is allowed |
+| Falls asleep | 5 to 10 minutes after the last player has gone | After 15 minutes without a player |
+| Wakes up | After a short delay; the page gives no time | In about one minute |
+| Limit each month | $5 of use. By its page that is enough for 500 MB of memory all month; this server takes about 98 MB | 750 hours, enough for one server all month, and 5 GB of traffic |
+| When the limit is reached | It stops until the next month. No bill | It stops until the next month. No bill without a card |
+| Place | Chosen by Railway | Chosen by us: Frankfurt, Singapore or three in the USA |
+| Restarts | Possible | "At any time" |
+
+Every connected page exchanges a small sign of life with the server each 10 seconds, which keeps either of them awake during a game.
+Not chosen: Northflank and Fly.io ask for a payment card, and Fly.io sends a bill when the free part is used up. Koyeb's pages leave too much open. Cloudflare's own way of doing this would need the server written anew.
+
+**Vercel** (looked at on 26 December 2026, as the user already has an account). Its free plan suits the game files: 100 GB of traffic a month, personal and non-commercial use only, and it pauses the site when that is used up. It does not suit the server: a connection is cut after 5 minutes, and two players of one room can end up on different machines, while our rooms live in the memory of one. So: Vercel for the game, Railway for the server. The address then needs `vercel.json` (every page leads to `index.html`, and what `public/_headers` says for Cloudflare).
+
+### 10.8 Installing it like an app
+
+Asked for on 26 December 2026. The published game can be put on a phone's home screen or a computer's desktop, with its own icon and window, from the same address and without a shop.
+- Chrome, Edge and Samsung's browser: "Install" in Settings, or the browser's own menu. iPhone and iPad: "Add to Home Screen" in the Share menu; Settings says so there. Safari on a Mac: "Add to Dock". Firefox does not offer it.
+- It needs the internet, as the web page does. It opens on the main menu.
+- A real app in Google Play is an idea for later, not part of version 2.
+
+### 10.9 Tests
 - **Rooms, with a pretend clock:** every row of 10.2, clocks, both players away, draw and rematch in every order.
 - **Over a real connection:** whole games, two moves at once, moves out of turn, repeated and malformed messages, a third visitor, a foreign website, too many messages, returning in the middle of a game.
 - **In Chrome:** two separate windows play a game, refresh, lose the connection, resign, agree a draw and play a rematch.

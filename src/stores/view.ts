@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import type { Side } from '@/core/types'
-import { useSettings, type QualityName, type ThemeName } from './settings'
+import { firstLevel, thisDevice } from '@/scene/device'
+import { useSettings, type Grade, type ThemeName } from './settings'
 
 /* menu, setup and end are for the pages around a game; tour is the landing page, where scrolling moves the camera; clash is the opening */
 export type ViewName = 'seat' | 'low' | 'close' | 'above' | 'menu' | 'setup' | 'end' | 'replay' | 'tour' | 'clash'
@@ -17,9 +18,9 @@ type View = {
   opening: 'waiting' | 'clash' | 'blast' | 'after' | null       // the opening: dark, the kings meet, they break, the pieces land
   veiled: boolean        // the scenery is dark for a moment while it changes
   speed: { fps: number; width: number; height: number; work: number | null } | null
-  level: QualityName     // the graphics quality in use while it is on auto
+  level: Grade           // the graphics quality in use while it is on auto
   show: (view: ViewName) => void
-  face: (side: Side) => void
+  face: (side: Side) => void       // seats the camera at this side, in the ordinary view
   setReady: () => void
 }
 
@@ -27,6 +28,7 @@ type View = {
 const ask = new URLSearchParams(location.search)
 const pick = <T extends string>(value: string | null, all: readonly T[], otherwise: T) => (all.includes(value as T) ? (value as T) : otherwise)
 
+const PLAYED = new Set<ViewName>(['seat', 'low', 'close', 'above'])
 export const PLAY_VIEW = pick<ViewName>(ask.get('view'), ['seat', 'low', 'close', 'above'], 'seat')
 
 export const useView = create<View>((set) => ({
@@ -40,9 +42,9 @@ export const useView = create<View>((set) => ({
   opening: null,
   veiled: false,
   speed: null,
-  level: useSettings.getState().auto ?? (matchMedia('(pointer: coarse)').matches ? 'low' : 'medium'),
+  level: firstLevel(thisDevice(), useSettings.getState().auto),
   show: (view) => set((s) => ({ view, asked: s.asked + 1 })),
-  face: (side) => set({ side }),
+  face: (side) => set((s) => (s.side === side ? s : { side, view: PLAYED.has(s.view) ? 'seat' : s.view })),
   setReady: () => set({ ready: true, veiled: false }),
 }))
 
@@ -53,7 +55,7 @@ export function useShownTheme(): ThemeName {
 }
 
 /* The graphics quality to draw with now. */
-export function useQuality(): QualityName {
+export function useQuality(): Grade {
   const chosen = useSettings((s) => s.quality), level = useView((s) => s.level)
   return chosen === 'auto' ? level : chosen
 }

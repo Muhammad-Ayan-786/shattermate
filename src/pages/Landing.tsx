@@ -152,6 +152,7 @@ export function Landing() {
             <span aria-hidden className="block h-9 w-px overflow-hidden bg-ivory/30"><span className="block h-1/2 w-full bg-gold motion-safe:animate-[fall_2.2s_ease-in-out_infinite]" /></span>
           </button>
         </div>
+        <Maker />
       </Scene>
       <Scene on={title === 1} className={`${SKY} items-start`}><Line>One side is glass.</Line></Scene>
       <Scene on={title === 2} className={`${SKY} items-end text-right`}><Line>The other is obsidian.</Line></Scene>
@@ -162,6 +163,7 @@ export function Landing() {
       <Scene on={title === 5} className="wide:items-start wide:justify-center tall:items-center tall:pt-[14vh] tall:text-center">
         <Line>Your move.</Line>
         <Play onClick={play} className="mt-9 short:mt-4" />
+        <Maker />
       </Scene>
 
       {/* always at hand after the first scene */}
@@ -187,6 +189,9 @@ function Play({ onClick, className = '' }: { onClick: () => void; className?: st
       Play now<svg aria-hidden viewBox="0 0 14 16" className="h-4 w-3.5 fill-[#f0cb86]"><path d="M1.200 1.300v13.400a.8.8 0 0 0 1.200.7l10.900-6.700a.8.8 0 0 0 0-1.400L2.400.6a.8.8 0 0 0-1.200.7z" /></svg>
     </button>
   )
+}
+function Maker() {
+  return <p className="lifted absolute text-ivory/80 wide:bottom-[5vh] wide:left-[6vw] tall:inset-x-0 tall:bottom-[max(.8rem,env(safe-area-inset-bottom))] tall:text-center tall:text-sm">Made by <span className="text-ivory">{BRAND.maker}</span></p>
 }
 function Scene({ on, className, children }: { on: boolean; className: string; children: ReactNode }) {
   return <section inert={!on} data-on={on || undefined} className={`group/scene pointer-events-none absolute inset-0 flex flex-col px-7 pb-[max(9vh,env(safe-area-inset-bottom))] transition-opacity duration-700 wide:px-[6vw] [&_button]:pointer-events-auto ${on ? '' : 'opacity-0 duration-300'} ${className}`}>{children}</section>

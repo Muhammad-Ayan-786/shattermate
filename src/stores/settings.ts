@@ -5,12 +5,13 @@ import type { Level, Limit, Side } from '@/core/types'
 export type Track = 'all' | 'skyward' | 'shadows-and-dust' | 'aurora'
 export type ThemeName = 'dusk' | 'night' | 'aurora' | 'hall'
 export type QualityName = 'low' | 'medium' | 'high'
+export type Grade = QualityName | 'lite'         // lite: below Low, for phones, and only on auto
 
 /* The player's choices, remembered between visits. */
 type Settings = {
   theme: ThemeName
   quality: QualityName | 'auto'
-  auto: QualityName | null       // what auto chose last time
+  auto: Grade | null       // what auto chose last time
   top: QualityName       // the highest level auto may try
   swing: boolean         // in two-player games the camera goes round to whoever moves next
   dim: boolean           // the screen darkens for a moment while it does

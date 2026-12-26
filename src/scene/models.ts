@@ -21,6 +21,13 @@ export function shapesOf(gltf: GLTF): Record<string, THREE.BufferGeometry> {
   gltf.scene.updateMatrixWorld(true)
   gltf.scene.traverse((o) => {
     if (!(o instanceof THREE.Mesh)) return
+    const full = o.name.endsWith('_light') && out[o.name.slice(0, -6)]
+    if (full) {              // a light twin: the same corners, a shorter list of triangles
+      const g = out[o.name] = new THREE.BufferGeometry()
+      for (const name of ['position', 'normal']) g.setAttribute(name, full.getAttribute(name))
+      g.setIndex(o.geometry.index); g.boundingSphere = full.boundingSphere
+      return
+    }
     const g = new THREE.BufferGeometry()
     for (const name of ['position', 'normal']) {
       const from = o.geometry.getAttribute(name), to = new Float32Array(from.count * 3)

@@ -181,6 +181,7 @@ export class Clouds {
   private scene = new THREE.Scene()
   private flat = new THREE.Camera()
   private last = new THREE.Matrix4()
+  private stood = new THREE.Vector3()
   private built = 0          // frames since the picture was begun
   private frame = 0
   private tick = 0
@@ -228,6 +229,8 @@ export class Clouds {
     this.settled = moved ? 0 : this.settled + 1
     this.last.copy(view)
     u.eye.value.setFromMatrixPosition(camera.matrixWorld)
+    if (this.stood.distanceTo(u.eye.value) > 2) this.built = 0         // the camera jumped: begin a new picture instead of clearing the old one dot by dot
+    this.stood.copy(u.eye.value)
     u.time.value = time
     const turn = this.frame++
     u.seed.value = Math.floor(turn / 4) % 256 + (turn % 4) * .37       // every dot sees a well spread row of values over its own turns

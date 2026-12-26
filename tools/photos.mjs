@@ -54,8 +54,9 @@ if (wants('logo')) {
   const keep = async (name, make, options) => { const { w, h, data } = await page.evaluate(([make, options]) => window[make](options), [make, options]), bytes = Buffer.from(data, 'base64'); writeFileSync(new URL(`../public/${name}`, import.meta.url), bytes); console.log(name, `${w} x ${h}`, `${Math.round(bytes.length / 1024)} KB`) }
   for (const width of [640, 1840]) await keep(`images/logo-${width}.webp`, 'logo', { width, quality: .9 })
   for (const what of ['letters', 'left', 'right']) await keep(`images/logo-${what}.webp`, 'logo', { what, width: 1840, quality: .88 })
-  for (const size of [16, 32, 48, 192]) await keep(`icon-${size}.png`, 'icon', { size })
+  for (const size of [16, 32, 48, 192, 512]) await keep(`icon-${size}.png`, 'icon', { size })
   await keep('icon-apple.png', 'icon', { size: 180, ground: '#0b0b0d', high: .7, from: .74 })          // iPhones put their own black behind a clear picture
+  await keep('icon-full.png', 'icon', { size: 512, ground: '#0b0b0d', high: .95, from: .72 })          // Android cuts its own shape out of this one: only the middle four fifths are safe
   await page.close()
 }
 await browser.close()

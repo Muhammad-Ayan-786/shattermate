@@ -1,0 +1,18 @@
+{
+  "id": "/",
+  "name": "Shattermate",
+  "short_name": "Shattermate",
+  "description": "Cinematic 3D chess above the clouds. Play the computer, somebody beside you, or a friend far away.",
+  "lang": "en",
+  "start_url": "/play",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0B0B0D",
+  "theme_color": "#0B0B0D",
+  "categories": ["games"],
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-full.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

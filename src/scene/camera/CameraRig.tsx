@@ -7,12 +7,11 @@ import { STOPS, tour } from '@/stores/tour'
 import { useShownTheme, useView } from '@/stores/view'
 import { calm } from '../calm'
 import { shake } from '../shake'
-import { lowestTilt, turnLimits, zoomStep } from './limits'
+import { lowestTilt, swingFrom, zoomStep } from './limits'
 import { placeAt, tourOf } from './tour'
 import { poseFor, type Pose } from './views'
 
 type Flight = { t: number; time: number; a0: number; a1: number; r0: number; r1: number; y0: number; y1: number; eye1: THREE.Vector3; look0: THREE.Vector3; look1: THREE.Vector3; fov0: number; fov1: number; lift: number; slide0: Pose['slide']; slide1: Pose['slide'] }
-const PLAYED = new Set(['seat', 'low', 'close', 'above']), ANY: [number, number] = [-Infinity, Infinity]
 const ease = (t: number) => t * t * t * (t * (t * 6 - 15) + 10)
 
 /* Orbit and zoom by hand, and smooth arcs round the board when the view or the player changes. */
@@ -30,13 +29,7 @@ export function CameraRig() {
     zoom.current = null
     const placed = before.current.aspect !== aspect        // first picture, or the window changed shape
     const turned = before.current.side !== side
-    // the next player keeps the angle and distance in use now, seen from their own side
-    const now = flight.current ? { eye: flight.current.eye1, look: flight.current.look1, fov: flight.current.fov1, slide: flight.current.slide1 } : { eye: camera.position, look: c.target, fov: camera.fov, slide: slide.current }
-    // (unless a swing was stopped by hand halfway, which would leave everyone on the wrong side from then on)
-    const seated = now.eye.z > 0 === (before.current.side === 'w')
-    const keep = turned && !placed && seated && before.current.asked === asked
-    const over = (p: THREE.Vector3) => new THREE.Vector3(-p.x, p.y, -p.z)
-    const to = keep ? { eye: over(now.eye), look: over(now.look), fov: now.fov, slide: now.slide } : poseFor(view, side, aspect, theme)
+    const to = poseFor(view, side, aspect, theme)          // wherever the last player looked from, the next one begins at their own place
     before.current = { side, asked, aspect }
     if (view === 'tour') { flight.current = null; jump.current ||= placed; return }        // scrolling moves the camera
     if (placed || view === 'clash') {
@@ -46,8 +39,7 @@ export function CameraRig() {
       return
     }
     const a0 = Math.atan2(camera.position.x, camera.position.z), a1 = Math.atan2(to.eye.x, to.eye.z)
-    let turn = THREE.MathUtils.euclideanModulo(a1 - a0 + Math.PI, Math.PI * 2) - Math.PI
-    if (turned && turn < -.1) turn += Math.PI * 2          // players always swap round the same way
+    const turn = swingFrom(a0, a1, turned)
     flight.current = {
       t: 0, time: calm() ? .01 : turned ? 2 : 1.6, a0, a1: a0 + turn,
       r0: Math.hypot(camera.position.x, camera.position.z), r1: Math.hypot(to.eye.x, to.eye.z), y0: camera.position.y, y1: to.eye.y,
@@ -104,7 +96,7 @@ export function CameraRig() {
     camera.position.y = THREE.MathUtils.clamp(camera.position.y, .35, 24)
   }
 
-  /* The camera glides to the distance the wheel asked for, and stays above the board and on the player's own side. */
+  /* The camera glides to the distance the wheel asked for, and stays above the board. It may go all the way round. */
   const hold = (dt: number) => {
     const c = controls.current!, arm = way.current.subVectors(camera.position, c.target)
     let far = arm.length()
@@ -117,10 +109,8 @@ export function CameraRig() {
     }
     if (free) return
     c.maxPolarAngle = lowestTilt(c.target, far, Math.atan2(arm.x, arm.z))
-    const [from, to] = PLAYED.has(view) ? turnLimits(side) : ANY
-    c.minAzimuthAngle = from; c.maxAzimuthAngle = to
   }
-  const loose = () => { const c = controls.current!; c.maxPolarAngle = 1.5; [c.minAzimuthAngle, c.maxAzimuthAngle] = ANY }
+  const loose = () => { controls.current!.maxPolarAngle = 1.5 }
 
   /* The picture slides aside to make room for text, and slides a little when it shakes. The camera itself does not move for either. */
   const place = (dt: number, time: number) => {

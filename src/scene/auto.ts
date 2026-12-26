@@ -1,28 +1,29 @@
 import { useEffect } from 'react'
 import type * as THREE from 'three'
-import { useSettings, type QualityName } from '@/stores/settings'
+import { useSettings, type Grade } from '@/stores/settings'
 import { useView } from '@/stores/view'
+import { thisDevice } from './device'
 import { judge } from './judge'
 
 /* Auto quality. It watches the real frame rate, once a second, and how long the graphics card works on a frame where the
    browser tells. Going down happens at once. Going up to High needs a new canvas, so that waits for the next visit. */
-export const isPhone = () => matchMedia('(pointer: coarse)').matches && Math.min(innerWidth, innerHeight) < 900
 
 export function useAuto() {
   const auto = useSettings((s) => s.quality === 'auto')
   useEffect(() => {
     if (!auto) return
-    let fps: number[] = [], skip = 2, top: QualityName = useSettings.getState().top
+    const device = thisDevice()
+    let fps: number[] = [], skip = 2, top: Grade = device === 'phone' ? 'low' : useSettings.getState().top
     return useView.subscribe((now, was) => {
       if (now.level !== was.level || now.veiled || !now.ready) { fps = []; skip = 2 }
       if (now.speed === was.speed || !now.speed || document.hidden || skip-- > 0) return
       skip = 0; fps = [...fps, now.speed.fps].slice(-3)
-      const { level } = now, next = judge({ level, fps, work: now.speed.work, phone: isPhone(), top })
+      const { level } = now, next = judge({ level, fps, work: now.speed.work, device, top })
       if (next === level) return
       const { set } = useSettings.getState()
       if (next === 'high') { top = 'medium'; set({ auto: 'high' }); return }       // from the next visit
       if (level === 'high') set({ top: 'medium' })
-      if (next === 'low' || level === 'high') top = next
+      if (next === 'lite' || (next === 'low' && level !== 'lite') || level === 'high') top = next
       set({ auto: next }); useView.setState({ level: next })
     })
   }, [auto])

@@ -1,4 +1,3 @@
-import type { Side } from '@/core/types'
 import { BOARD_HALF } from '../board/size'
 
 /* How a hand-held camera may move. Plain numbers, tested in tests/unit/limits.test.ts. */
@@ -24,9 +23,12 @@ export function lowestTilt(target: { x: number; y: number; z: number }, distance
   return good
 }
 
-/* A player looks from their own side, and from the left and the right of it, not from the other player's. */
-const AROUND = 1.54
-export const turnLimits = (side: Side): [number, number] => (side === 'w' ? [-AROUND, AROUND] : [Math.PI - AROUND, AROUND - Math.PI])
+/* How far to swing round the board from one direction to another. Two players who change seats always go round the same way.
+   Somebody who has already walked round it takes the short way. */
+export function swingFrom(from: number, to: number, seats: boolean): number {
+  const full = Math.PI * 2, turn = (((to - from + Math.PI) % full) + full) % full - Math.PI
+  return seats && turn < -2.2 ? turn + full : turn
+}
 
 /* One notch of a wheel is a small, even step, and a touchpad's many small ones add up to the same. */
 export function zoomStep(e: { deltaY: number; deltaMode: number; ctrlKey: boolean }): number {

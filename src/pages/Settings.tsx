@@ -1,15 +1,17 @@
 import { useEffect, type ReactNode } from 'react'
 import { useLocation } from 'react-router'
+import { install, useInstall } from '@/app/install'
+import { BRAND } from '@/core/brand'
 import { useSettings, type QualityName } from '@/stores/settings'
 import { useView } from '@/stores/view'
-import { Back, Choices, Switch } from '@/ui/controls'
+import { Back, Choices, Quiet, Switch } from '@/ui/controls'
 import { ThemeChoice } from '@/ui/ThemeChoice'
 import { EffectsSlider, MusicButton, MusicSlider, TrackChoice } from '@/ui/SoundControls'
 
 const LEVELS: [QualityName | 'auto', string][] = [['auto', 'Auto'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High']]
 
 export function Settings() {
-  const { quality, swing, dim, takebacks, moves, set } = useSettings(), speed = useView((s) => s.speed), level = useView((s) => s.level)
+  const { quality, swing, dim, takebacks, moves, set } = useSettings(), can = useInstall((s) => s.can), speed = useView((s) => s.speed), level = useView((s) => s.level)
   const from = (useLocation().state as { from?: string } | null)?.from ?? '/play'
   useEffect(() => useView.getState().show('menu'), [])
   return (
@@ -19,7 +21,7 @@ export function Settings() {
         <h1 id="settings" className="font-title text-5xl leading-none short:text-3xl">Settings</h1>
         <Group name="Scene">
           <ThemeChoice className="mb-3" />
-          <Row name="Graphics" note={speed ? `${quality === 'auto' ? `${LEVELS.find(([q]) => q === level)![1]}, ` : ''}${speed.fps} frames a second now` : undefined}><Choices label="Graphics quality" value={quality} options={LEVELS} change={(q) => set({ quality: q })} /></Row>
+          <Row name="Graphics" note={speed ? `${quality === 'auto' ? `${LEVELS.find(([q]) => q === level)?.[1] ?? 'Light'}, ` : ''}${speed.fps} frames a second now` : undefined}><Choices label="Graphics quality" value={quality} options={LEVELS} change={(q) => set({ quality: q })} /></Row>
         </Group>
         <Group name="Sound">
           <Row name="Effects"><span className="flex w-full wide:w-72 sm:w-72"><EffectsSlider /></span></Row>
@@ -32,6 +34,13 @@ export function Settings() {
           <Row name="Camera swing" note="Two players: turns the board to whoever moves next"><Switch label="Camera swing" on={swing} change={(on) => set({ swing: on })} /></Row>
           <Row name="Dim between turns" note="Darkens the screen for a moment during the swing"><Switch label="Dim between turns" on={dim} disabled={!swing} change={(on) => set({ dim: on })} /></Row>
         </Group>
+        {can && (
+          <Group name="On this device">
+            <Row name="Install the game" note={can === 'share' ? 'Open the Share menu and choose "Add to Home Screen"' : 'Its own icon and window, without the browser around it'}>
+              {can === 'ask' && <Quiet className="min-h-11! px-5! text-base!" onClick={() => void install()}>Install</Quiet>}
+            </Row>
+          </Group>
+        )}
         <details className="mt-4 border-t border-ivory/10 pt-2 text-base text-ivory/70">
           <summary className="flex min-h-11 w-fit cursor-pointer items-center hover:text-ivory">Credits</summary>
           <p className="pb-3">
@@ -54,6 +63,7 @@ export function Settings() {
             <a className="underline decoration-gold/60 underline-offset-4" href="https://database.lichess.org" target="_blank" rel="noreferrer">Lichess</a>, CC0.
           </p>
         </details>
+        <p className="border-t border-ivory/10 pt-4 pb-2 text-base text-ivory/70">Made by <span className="text-ivory">{BRAND.maker}</span></p>
       </section>
     </main>
   )
